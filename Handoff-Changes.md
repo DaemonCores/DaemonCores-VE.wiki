@@ -5,6 +5,9 @@
 - Fix second half: image overlay drop-in `pve-firewall.service.d/timeout.conf` (`TimeoutStartSec=600`, the pvestatd/pveproxy pattern; the unit ships in the `pve-firewall` deb with the 90s default) + boot test `pve-firewall start timeout raised past the arm64 TCG window`.
 - Note: the mount diag also shows journald created `/var/log/journal/.../system.journal` on btrfs with CoW — cosmetic slow-journal warning, not the EROFS.
 
+## 2026-11-02 — Forced DNS removed from the VE ifupdown2-autoconf overlay
+
+- The VE copy of `workflows/bootc-debs-builder/ifupdown2/usr/sbin/ifupdown2-autoconf` still carried hard-coded `dns-nameservers` (Mullvad IPv4 and Cloudflare IPv6) in the DHCP and DHCPv6 stanzas. Standing rule: images never force DNS on the user; DHCP provides the resolvers. Both stanzas cleaned (repo commit `ae3fa97`); the local dnsmasq chain (resolv-file=/run/dnsmasq/resolv.conf) is unaffected and forwards the DHCP-provided upstreams.
 ## 2026-11-02 — pvefw-logger ordered after the /var/log mount (EROFS float)
 
 - Root cause read of `unable to open file '/var/log/pve-firewall.log': Read-only file system` (both arches, floating over runs 41451549641/41455682594): the upstream `pvefw-logger.service` is `DefaultDependencies=no` and orders only `After=local-fs.target`; `local-fs.target` does not require its mount units to succeed, so when the `/var/log` btrfs mount (fstab `subvol=varlog`, written by image-test/install-fs.sh) does not come up, the file open falls on the read-only composefs layer under /var/log. `pvefw-logger` ships in the `pve-firewall` deb — the unit is not in the repacked `pve-manager` deb (checked `pve-manager_9.2.24+bootc1_all.deb`).
