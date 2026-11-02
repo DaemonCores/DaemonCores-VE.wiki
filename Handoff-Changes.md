@@ -1,3 +1,10 @@
+## 2026-11-02 — pve-firewall start timeout on slow arm64 guests
+
+- VE run 41468495678 (arm64): the extended mount diag proved `/var` and `/var/log` are mounted rw (`findmnt` + `mountinfo` + journal of `var.mount`/`var-log.mount`: both `Mounted` at boot), so the pvefw-logger EROFS is not a mount failure — but the boot then failed on `pve-firewall.service: start operation timed out` (started 15:19:32, systemd terminated at 15:21:09, past the 90s default): same class as the pvestatd/pveproxy arm64 timeouts (run 41447423140), the perl firewall stack loads slowly under QEMU TCG.
+- Fix `e566948` (first half): image overlay drop-in `pvefw-logger.service.d/var-log.conf` (`RequiresMountsFor=/var/log`) + boot test `pvefw-logger requires the /var/log mount` — PASS on both arches in 41468495678.
+- Fix second half: image overlay drop-in `pve-firewall.service.d/timeout.conf` (`TimeoutStartSec=600`, the pvestatd/pveproxy pattern; the unit ships in the `pve-firewall` deb with the 90s default) + boot test `pve-firewall start timeout raised past the arm64 TCG window`.
+- Note: the mount diag also shows journald created `/var/log/journal/.../system.journal` on btrfs with CoW — cosmetic slow-journal warning, not the EROFS.
+
 ## 2026-11-02 — pvefw-logger ordered after the /var/log mount (EROFS float)
 
 - Root cause read of `unable to open file '/var/log/pve-firewall.log': Read-only file system` (both arches, floating over runs 41451549641/41455682594): the upstream `pvefw-logger.service` is `DefaultDependencies=no` and orders only `After=local-fs.target`; `local-fs.target` does not require its mount units to succeed, so when the `/var/log` btrfs mount (fstab `subvol=varlog`, written by image-test/install-fs.sh) does not come up, the file open falls on the read-only composefs layer under /var/log. `pvefw-logger` ships in the `pve-firewall` deb — the unit is not in the repacked `pve-manager` deb (checked `pve-manager_9.2.24+bootc1_all.deb`).
