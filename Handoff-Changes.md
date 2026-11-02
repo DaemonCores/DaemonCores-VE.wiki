@@ -1,0 +1,334 @@
+## 2026-11-02 — boot test diagnostics: failed units' journals, first pmxcfs messages
+
+- VE run 41400689425 boots the right kernel (`vmlinuz-7.0.14-26-pve`, after the debian-bootc `bootc-finalize` fix that drops module-less kernel directories) and `dc-zramctl`/zram pass; `networking.service` and `pve-cluster` still fail and the diagnostics did not show why (the `pve-cluster` journal tail was only restart noise).
+- `workflows/tests.yml`: the `no failed systemd units` diagnostic now prints `ip -br addr`, `ip route` and the first journal entries of every failed unit; the `pmxcfs mounted` diagnostic filters the restart noise to show the first pmxcfs messages.
+
+## 2026-11-01 — kernel-pve: packaging clone fallback and DEB_ARCH
+- Patch `0014-mm-vmscan-swappiness` needs `fuzz: 2` on the pinned Ubuntu mirror tree (dry-run of all 20 manifest patches: only this one needs fuzz; run 41325749113 `does not apply`).
+- `KERNEL_DATA_DIR` was never set in the kernel-pve build (`unbound variable` in run 41327253060); it is now derived from the repo root with an existence guard.
+- objtool `klp-checksum.c` of the pinned Ubuntu tree does not compile when libxxhash headers exist (reproduced locally); the build passes `ARCH_HAS_KLP=n` (via DaemonCores-CI `KERNEL_MAKE_ARGS`, `bdc72f0`) unless the merged config sets `CONFIG_KLP_BUILD=y`.
+
+
+
+- The packaging clone now walks back to the newest pve-kernel commit whose
+ submodule pins are fetchable (DaemonCores-CI `3a11cb4`); the native patch
+ stage derives `DEB_ARCH` from `KERNEL_ARCH` (`7939d42`), previously unset
+ (`DEB_ARCH: unbound variable`, run 41324168502).
+
+## 2026-11-01 — kernel-pve: silent abort when resolving the kernel version
+
+- `kernel-pve-x64v1/2/3` stopped right after `apt-get update` with no error line (VE run 41317383117, job 124880290693). The build step runs with `-e -o pipefail`; `KERNEL_VERSION=$(apt-cache policy ... | awk '/Candidate:/ {print $2; exit}')` makes awk quit at the first match, `apt-cache` takes a SIGPIPE, the pipeline status is non-zero and `-e` aborts the assignment silently. Reproduced in the `buildenv-amd64` image under `bash -e -o pipefail`: the line after the assignment never ran; with awk reading the whole input (`!s` guard instead of `exit`) it ran and `KERNEL_VERSION=7.0.14-26`. Fixed in `workflows/bootc-debs-builder/packages.yml`. Proven in the pipeline only by the next VE run.
+
+## 2026-11-01 — proxmox-kernel-helper: deletion markers instead of deletion patches
+
+- Proxmox's arm64 index stops at `proxmox-kernel-helper` 9.2.0 while amd64 has 9.2.1; their hooks differ, so a deletion patch pinned to the 9.2.1 content failed the overlay dry-run on arm64 ("Reversed (or previously applied) patch detected", job 124838491157). The six deletion-only patches are now empty `<path>.delete` markers (VE `00a8c07`), handled by `deb_overlay_apply` (DaemonCores-CI `6b599b7`): the file is removed whatever its content, and a marker on a missing file is still drift (exit 3). `HELPERS_VER` of the overlay-tree entry bumped to 7. Applied locally on both the 9.2.0 and 9.2.1 debs: rc=0 each. Proven in the pipeline only by the next VE run.
+
+## 2026-11-01 — pipeline caller: removed input gpu_driver_images
+
+- `full-pipeline.yml` no longer declares `gpu_driver_images` (renamed away by DaemonCores-CI `2bb3b58`), so the caller passing it made every VE pipeline run end in `startup_failure`. The checkbox and its pass-through are removed from `.github/workflows/pipeline.yml`.
+
+## 2026-11-01 — kernel-pve: HELPERS_VER 7, strict patch dry-run
+
+- The shared `kernel_apply_patches` (DaemonCores-CI `8dec319`) applies patches with `--fuzz=0` and no longer uses a hash lock; the kernel-pve entry bumps `HELPERS_VER` to 7 (`86abedb`) so its cache is rebuilt. The kernel-pve lib and the deprecated `kernel-pve.yml` workflow were removed earlier (`d9c9a95`). Whether the XanMod patches apply at fuzz 0 is proven by the next VE run only.
+
+## 2026-10-31 — HELPERS_VER 5: upstream .deb glob resolved outside the quotes
+
+- A glob inside double quotes never expands: `dpkg-deb -R "/tmp/${pkg}_*.deb"`
+ received the literal asterisk and every rebuild of the repack/overlay-tree
+ classes failed once the APT cache had no prior deb to fall back to
+ (full-pipeline run 41007054390, all four overlay-tree jobs). Fixed in
+ DaemonCores-CI 7807d47 (`deb_repack` + `deb_overlay_tree` now resolve the
+ glob outside the quotes, capture the exec list before the `set --`, and die
+ loud when the download leaves no deb); revalidated end-to-end in a trixie
+ container. Both `packages.yml` manifest bumped (debian-bootc 4, VE 5) so
+ the helper change is hash-visible and the next builds rebuild for real —
+ the failing jobs fall back to nothing until then.
+
+## 2026-10-30 — cross-references re-anchored after the docs/ fold
+
+- Audit of every file deleted from the tracked `docs/` tree (commit 2c78886)
+ against this wiki: content fully covered — `docs/architecture.md` in
+ [Handoff-Architecture](Handoff-Architecture), `docs/justifications.md` in
+ [Handoff-Decisions](Handoff-Decisions), the plan documents as wiki pages.
+- Gaps found were stale narrations, not missing content: the
+ [Handoff-Architecture](Handoff-Architecture) header no longer claims the plan
+ documents "remain at `docs/`" (they are wiki pages reached through the
+ `docs -> ../DaemonCores-VE.wiki` symlink), and the
+ [kernel nvidia PVE host plan](kernel-nvidia-pve-host-plan) note about
+ `docs/kernel-patches.md` now states that this page lives in the
+ **debian-bootc** wiki, not in this one.
+
+## 2026-10-31 — pvect-ostree: all container volumes via the PVE storage API
+
+- The writable layers (mp0=/etc, mp1=/var, mp2=/usr/lib/bootc) are now PVE
+ mp VOLUMES on SSD-600G-VM-DISKS allocated by `create`/`normalise`/`migrate`;
+ the hard host-path binds under /var/lib/pvect-ostree (invisible to PVE: no
+ vzdump/move/quota/UI) are a retired model, moved by the gated `migrate`
+ subcommand (refuses production vmids without PVECT_MIGRATE_GO=1).
+- The per-CT composefs sysroot lives INSIDE the rootfs volume
+ (pvect-ostree/sysroot): re-pullable, jetable, no global host sysroot —
+ deploy/rollback/destroy/adopt are per-CT; the pre-mount wipe spares it.
+- publish uploads the seed template to local-btrfs:vztmpl/<stack>.tar.gz
+ through the storage API; payload/relocation sidecars now live beside the
+ recorded compose source. The legacy plugin storage 'ostree' is removed by
+ the new `retire` subcommand (refuses while volumes remain); the plugin type
+ stays installed for migration reads only.
+- Verified live on the test host after the prototype phase (list in the state
+ file ~/.hermes/plans/lxc-migration-state.md; this entry finalised at the
+ end of that phase).
+
+## 2026-10-30 — pvect-ostree: publish --no-test + PVE 9 upload staging
+
+- `pvect-ostree publish <compose.yml> ... --no-test` builds without the
+ healthcheck smoke gate (compose2bootc `convert --no-test`, promote ungated);
+ `build` alone keeps the gate. Needed for stacks that hold the single Forgejo
+ Actions connection: a smoke-test runner would register against the same
+ Forgejo and conflict with a production runner.
+- publish now stages the seed tar at /var/tmp/pveupload-<hex> and passes it as
+ -tmpfilename to the storage upload API: PVE 9 rejects a plain -filename
+ path ("missing temporary file name"). NO_TEST is a top-level global so the
+ cmd_build re-parse keeps publish's choice.
+- Verified live on the test host: local-btrfs:vztmpl/forgejo-runner-r2.tar.gz
+ and local-btrfs:vztmpl/forgejo-runner-gpu-r2.tar.gz published with --no-test
+ (compose sources + payload/RELOCATIONS sidecars under
+ /var/lib/pvect-ostree/compose/forgejo-runner{-gpu,}-r2/; secrets under
+ /etc/compose2bootc/forgejo-runner{-gpu,}-r2.env, chmod 600).
+- pvect-ostree and compose2bootc on the test host updated in place
+ (pre-change copies kept as *.bak-no-test).
+
+## 2026-10-29 — standard kernel helper + production kernel entry in packages.yml
+
+- DaemonCores-CI scripts/kernel_helpers.sh: the kernel build primitives of
+ BOTH modes (kernel.org for debian-bootc, PVE packaging for the VE
+ kernel-pve) standardised — fetch, canonical patches consumption
+ (patches.yml file OR the native PATCHES_JSON export of an entry's
+ `patches:` key), kconfig merge, flavour KCFLAGS, deb-pkg build; sourced
+ by deb_helpers.sh so the builds call them implicitly. HELPERS_VER → 3
+ in every consuming entry of both manifests.
+- DaemonCores-VE: the kernel-pve class entry in packages.yml is now THE
+ production path (class-variants x64v1/v2/v3, arm64 coded and disabled
+ via the kernel-arm manifest-expand flag; debs published to the APT repo
+ like any other package, installable in the bootc images from it). The
+ dedicated kernel-pve workflows (CI reusable + VE caller) are DEPRECATED
+ (cron removed, dispatch only) and will be removed when the in-flight
+ kernel lane lands. details: [kernel-nvidia-pve-host-plan].
+- debian-bootc: linux-image + linux-modules-arm-device converted to the
+ helper; lib/kernel-source.sh and lib/kernel-patches.sh retired
+ (kernel-signing.sh and kernel-prepare.sh stay repo-local); pytest green
+ (75 passed on 69 test functions, parametrized, incl.
+ tests/test_kernel_helpers.py).
+
+## 2026-10-30 — bootc-installer lane: GPU detection + NVIDIA EULA flow
+
+
+- The install-time EULA flow of [GPU-Support](GPU-Support) is implemented in
+ the debian-bootc installer lane: `gen-recipe.py` now emits the
+ `<tag>-nvidia_<arch>` twins of every Containerfile carrying
+ `LABEL org.daemoncores.nvidia-image` (marked `"nvidia": true`), and the new
+ `nvidia-eula-stage` helper does `probe` (lspci NVIDIA), `text`/`consent`
+ (only the exact word `ACCEPT` records the flag) and `select`
+ (the twin requires a detected GPU AND the flag, the public image never
+ does; it rewrites `recipe["imgref"]` in place).
+- The EULA text ships as
+ `/usr/share/debian-bootc/nvidia-eula.txt`, verbatim-pinned to the
+ GPU-Support consent paragraph by a unit test (skipped without the wiki
+ clone); the ISO adds `pciutils` for `lspci` and the polkit rule lets the
+ live user run the helper.
+- Validated by unit tests only (13 new tests + the gen-recipe twin tests, the
+ new helper measured at 96% line coverage) — no real ISO run yet: the GUI
+ wizard consent page and a live ISO validation remain PENDING.
+
+## 2026-10-29 — generic GPU support: two images, every vendor
+
+- The arbitration (lead, corrections 30/10 session, ADOPTED): TWO images
+ per microarch on CI, VE and debian-bootc — the public image carries every
+ vendor (kernel modules in the merged build + firmware + mesa/vulkan +
+ rocm/oneAPI), the `<tag>-nvidia` twin adds the proprietary NVIDIA driver
+ (DKMS against the in-image kernel) and is built only with the
+ `gpu_driver_images` input, EULA accepted at install time by the
+ bootc-installer (variant frozen after install, `bootc upgrade` follows).
+ New [GPU-Support](GPU-Support) page holds the vendor × level matrix, the
+ EULA flow and the consent text to pin before any public `-nvidia` build.
+- Kernel: vendor configs live as transverse modules in the single kernel
+ build — `kernel-pve/kconfig/gpu/{amd,intel,nvidia}.cfg`, merged by the new
+ `KERNEL_GPU` env (kernel-pve.build script, default `all`), plumbed as a
+ `gpu-sets` input of the CI `kernel-pve.yml` job. Arbitration: merged
+ config, not a build matrix.
+- Deb lane: manifest-expand gained `when.gpu-driver` (CI `eb7cc60`,
+ mirroring the unsigned-kernel twins) so the EULA-restricted proprietary
+ NVIDIA libraries stay out of public plans and ship only on a private,
+ dispatch-only opt-in build; credentials would ride `secret-env`, never
+ hashed.
+- LXC glue: new `dc-gpu-lxc` custom deb (probes the host nodes live:
+ /dev/dri for AMD/Intel, /dev/nvidia* + the user-space libs for NVIDIA;
+ groups video/render/compute; --apply is idempotent and GO-gated) —
+ registered as a `custom` variant and installed by the Containerfile,
+ same device-bind pattern as the verified portail-runner-gpu config.
+- Firmware: verified inherited, not added again — the published debian-bootc
+ base already installs `firmware-linux-free firmware-linux
+ firmware-misc-nonfree` (amd64 adds the microcode packages), covering
+ AMD/Intel GPU blobs by default.
+- Everything build-only: no host install, no live GPU touch (PENDING GO;
+ the VM 100 idle window keeps the GPU free for the later driver lane).
+
+## 2026-10-29 — docs/ tree folded into this wiki
+
+- The repository `docs/` directory is gone: it became a direct
+ `docs -> ../DaemonCores-VE.wiki` symlink. The former
+ `docs/architecture.md` is now [Handoff-Architecture](Handoff-Architecture),
+ the long-form trade-offs of `docs/justifications.md` are merged into
+ [Handoff-Decisions](Handoff-Decisions), the four plan documents landed as
+ dedicated pages (`ci-catchup-plan`, `compose-lxc-proposal`,
+ `compose-variant-a-plan`, `kernel-nvidia-pve-host-plan`) linked from
+ Home and _Sidebar. All repository references were re-pointed and the
+ obsolete docs-wiki-sync workflow removed.
+
+# Handoff — changes
+
+## 2026-10-30 — qcowbind prototype to v2: qcow/share formats, virtiofs VM face
+
+- The qcowbind prototype
+ (`workflows/bootc-debs-builder/qcowbind/`, commits `c0edc05` + `29fc449`,
+ wiki [qcowbind-design](qcowbind-design)) moved to the v2 volume model with
+ neutral naming only: format `qcow` (`<name>.qcow`, per-CT, size in the CT
+ conf, `pct resize` standard path) and format `share` (`<name>.share`,
+ bound by N CTs AND KVM VMs through virtiofs on the one host-side mount,
+ size NEVER in a consumer conf — one resize point through the new
+ `qcowbind-resize` helper; `pct resize` on a share is refused by the
+ plugin).
+- Guards: one CT per `qcow`; VM-disk attach of the qcow2 permanently
+ refused (`_vm_refs` classifies a disk attach against a sanctioned
+ `virtiofsN:` line); share CT-conf `size=` refused by the bind helper;
+ the mount-consistency audit stays (dies loudly on divergence).
+- compose2bootc emits the `.share` grammar for `x-shared` volumes
+ (selftest green); plugin spec tests: 50 sandboxed assertions with
+ stubbed PVE (`t/run-tests.sh` all green), nothing touched on the hosts —
+ deployment (storage registration, plugin install, virtiofsd
+ verification on the custom PVE) remains a separate the project GO lane.
+
+## 2026-10-30 — LXC portail cutover, runners, kernel lane drafted
+
+- Cutover realised: VM 100 stopped, CT 120 `portail` validated as the
+ sole carrier; official guest naming applied (traefik=110, portail=120,
+ portail-runner=121, portail-runner-gpu=122, synapmail=130); test guests
+ 9990/9995/9998 destroyed together with their stateroots and refs.
+- Runners : CT 121/122 up with writable `/data` (image derived from
+ `data.forgejo.org/forgejo/runner:13`), ZFS datasets `SSD-600G/ia-ssd` and
+ `ia-hdd` created and bind-mounted into both; runners re-pointed to the new
+ forgejo at <lan-ip> (no re-register — the restored DB already held the
+ runner rows; heartbeats verified in the CT 120 database).
+- The kernel plan (`docs/kernel-nvidia-pve-host-plan.md`) drafted, committed
+ and pushed: VE `aea3293`, CI `ca995e0`. Verified first: the Debian bootc
+ kernel pipeline is NOT the CI blocker; the PVE kernel + XanMod route is
+ retained as a separate CI job.
+- Overlay restructure lane finished and pushed (mirror-tree patches for
+ pve-manager, qemu-server, libpve-storage-perl, libtemplate-perl; fixes to
+ the S8 status placeholder, a perl `@_;` regex bug, the S7 `PVE/PVE/`
+ staging bug, two perl syntax errors in Bootc.pm/Status.pm, 9.2.9
+ re-anchors).
+
+## 2026-10-30 — Full Pipeline startup failures repaired
+
+- The VE thin caller lost `actions: write` when the reusable CI workflows
+ migrated; the shared pipeline's apt-key rotation job and the stale-deb
+ artifact cleanup (`wave0`) request `actions: write`, so GitHub rejected
+ every push run at startup since early August (chronic `startup_failure`,
+ empty jobs). Fixed: `actions: write` restored on the caller
+ (DaemonCores-Phone carried the same defect and was fixed the same way).
+- `gpu_driver_images` was the only `boolean` input in the
+ full-pipeline/bootc-build chain, against the house rule that dispatch
+ knobs stay strings so an empty value on push/schedule is tolerated; a
+ boolean input rejects `''` and kills the run at startup. Both declarations
+ are now `string` with quoted `'false'` defaults; the shell gate
+ (`GPU_DRIVER_IMAGES == "true"`) is unchanged.
+- debian-bootc was never affected (its caller neither grants the missing
+ permission chain differently nor forwards the gpu image knob).
+- The first real VE pipeline in months then failed `wave0` at the
+ "Delete old artifacts" step: `gh` was not installed in the repo's buildenv
+ image (`workflows/env.yml` never carried the section debian-bootc has had
+ since the reusable build-one-deb started calling `gh api DELETE` inside the
+ container). Ported verbatim (§5, sha256-pinned, arch-aware); the next run
+ rebuilds the buildenv hash and wave0 clears.
+- Follow-up on the same env.yml: the VE yq download was still hardcoded to
+ `yq_linux_amd64` (a wrong-arch exec error killed the arm64 buildenv build as
+ soon as a content check executed it). Replaced by debian-bootc's
+ arch-aware, sha256-pinned download (v4.54.1, content-checked).
+- Same diagnosis, deeper: the VE buildenv carried no packaging toolchain at all
+ (repack overlay dry-runs died on `patch: command not found`; source-build and
+ kernel classes would never have built). Ported the full debian-bootc phase-2
+ kit (dpkg-dev/binutils/autotools/meson/bison/flex/...) extended with the
+ kernel needs (bc, libelf-dev, dwarves, kmod, debhelper, patch).
+- The multiarch triplet translation had to land in BOTH overlay paths: the
+ packages.yml overlay classes run `deb_overlay_apply` from deb_helpers.sh
+ (its own dry-run sees the patch copy before apply_overlays.sh is reached),
+ so deb_overlay_apply translates the .patch copies in its scratch dir when
+ BUILD_ARCH=arm64 (DaemonCores-CI f29a01a; validated 41035730544: libtemplate
+ arm64 now builds).
+- proxmox-kernel-helper arm64 stays red by design: the PVE arm64 mirror still
+ serves 9.2.0 while amd64 serves 9.2.1, and the regenerated 9.2.1
+ pre-images cannot apply on 9.2.0. The drift path keeps the last-good deb
+ and the cache hash (broken-build warning + issue). Heals when the mirror
+ catches up, or with an explicit version pin in the manifest (arbitrage).
+- First-run residue fixed in the same night: the kernel-pve entry consumed the
+ PVE mirror over https (the runners' https path to download.proxmox.com trips
+ a CDN SNI mismatch — the deb classes already use http) and its key fallback
+ could not use the sha-pinned keyring baked into the buildenv; the overlay
+ directory names did not match their package names yet (`ifupdown2` against
+ `ifupdown2postinstall` on disk, chrony/openipmi alike); and
+ `usr/sbin/ifupdown2-autoconf` had lost its executable bit (same defect
+ debian-bootc fixed in `954c21b`).
+- STILL OPEN (recorded for arbitration, not silently redesigned):
+ 1. kernel-pve resolves its version from `apt-cache policy proxmox-kernel-7.0`
+ — that package does not exist in the PVE trixie repo (6.14-era kernels).
+ The declared base is mainline 7.3, so the correct path is the helper's
+ kernel.org source mode (`kernel_fetch_source`) or an explicit version
+ arbitration.
+ 2. source-build-pve-cluster: dpkg-checkbuilddeps cannot install the PVE build
+ deps in the bare buildenv container (corosync dev libs, libpve-common-perl,
+ rrdtool tooling...). Needs a real build-deps lane for the pmxcfs source
+ build.
+
+## 2026-10-29 — pvect-ostree deploy rewrite and build-model refactor
+
+- `d3cbf13` deploy rewritten without `ostree container` builtins (way (c)):
+ export→flatten→`ostree commit` → manual deployment_write → composefs.
+- `9fcee2f` standalone `normalise` subcommand, digest-store composefs,
+ deploy path by mtime, os-release seeded as a file, registry/policy shipped
+ for nested podman (`b556cd2`), writable `/usr/lib/bootc` shadow
+ (`34701ce`), resolver seed (`b0439ab`), default policy (`21306f9`).
+- Packaging model refactor on the house shape: packages.yml variant dedup
+ (`f88ad30`), helpers imported implicitly by the builder (`f3a337e`,
+ `8aa24c1`), deb-overlays lib (`d557609`, `62a3774`), image/env/tests stage
+ repair on the shared CI contract (`aee6baa`), zfs mountpoint repack
+ (`3f370de`), pct compose publication (`b331d14`), variant A plan drafted
+ (`275b7d7`).
+- `c7ce948` compose `PublishPort=${VAR}` placeholders resolved through
+ systemd drop-ins (the generator does not interpolate from
+ EnvironmentFile).
+
+## 2026-10-24 and before
+
+- Overlay patches moved to the mirrored file paths (`cf58250`, with
+ DaemonCores-CI `5a2d300`), validated by real application on
+ `dpkg-deb -R` trees plus `patch_guard.py`.
+- `reboot_timeout: 300` declared in `workflows/tests.yml` (`77d0db9`): the shared
+ tests-manifest check requires it. Estimate, not yet calibrated by a real run.
+
+- `domain-set` (ExecStartPost of `networking.service`) no longer calls `dhcpcd`
+ (not installed; the image uses ISC `dhclient`). The DHCP domain is read from
+ the `dhclient` lease of the interface holding the first global IPv4 address,
+ falling back to `local`. Previously the script died with status 127, so
+ `/etc/hosts` kept only the loopback bootstrap entry and `pve-cluster`
+ (pmxcfs) refused to start. Validated in a container with a fixture lease
+ (domain rendered / `local` fallback, exit 0); the old script exits 127 there.
+
+- `PVE/Bootc.pm` called `get_vmlist` through an import that `PVE::Cluster` does
+ not export (`@EXPORT_OK` holds only the `cfs_*` helpers), which broke every
+ PVE daemon at `require` time. It now calls `PVE::Cluster::get_vmlist()`
+ fully qualified, like `API2/Bootc.pm`.
+
+- `PVE/API2/Bootc/Status.pm`: the shutdown `timeout` parameter used a standard
+ option (`timeout-schema`) that Proxmox does not define, so `PVE::API2::Bootc`
+ failed to compile and pveproxy/pvedaemon could not start. It is now an inline
+ integer schema like the one in qemu-server.
+- `PVE/API2/Bootc.pm` / `PVE/API2/Bootc/Stacks.pm`: Proxmox forbids a regex path item (`{vmid}`) next to fixed items at the same level, so `PVE::API2::Bootc` failed to compile and pveproxy could not start. The stack and template endpoints now live under `nodes/{node}/bootc-stacks`; the web UI uses the new paths.

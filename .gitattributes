@@ -1,0 +1,5 @@
+# Shared pages prepend to (dated handoff entries): keep both sides on a
+# union instead of a conflict. Review the doubled lines in the PR.
+Handoff-Current-State.md merge=union
+Handoff-Changes.md merge=union
+Technique-Changelog.md merge=union
