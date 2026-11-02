@@ -1,3 +1,10 @@
+## 2026-11-02 — Alignment: APT-key pin derived by CI, quality gates ported from the template
+
+- `c4235fd` (G1/V3): the product `Containerfile` consumes the CI-derived `BOOTC_GPG_SHA256` / `BOOTC_APT_URL` build-args (hashed from the `APT_GPG_KEY` secret by the `apt_key` job of the shared pipeline, passed by `bootc-build.yml`); the committed pin serves local builds only, and `Containerfile.base` provisions the keyring from the same derived values when they are provided (`ARG BOOTC_APT_URL/BOOTC_GPG_SHA256`, no-op when empty — sources stanza stays owned by the product so the repository is never declared twice).
+- `5358de9` (V1/V2/V4-V6): `lint.yml` (shared-lint caller, `workflow_dispatch`, `make-targets: check`), minimal `Makefile` (`check` = hadolint + yamllint + shared DaemonCores-CI checks) and the `.yamllint.yml` / `.hadolint.yaml` / `.editorconfig` gate configs, copied from the template; the two pre-existing YAML files missing their final newline fixed (`release.yml`, `kernel-pve/patches.yml`).
+- `7352137` (V8): `reboot_timeout` 300 -> 60, the R-780 calibration value (the harness calibrates and caps at 600 s for slow arm64 boots); `boot_timeout` unchanged.
+- G2 (nvidia twin) and G7 (inline kernel prune) are deliberately NOT changed: nvidia moved to debian-bootc (VE installs from that APT repo), and the inline VE prune stays (the delayed side is debian-bootc's bootc-finalize).
+
 ## 2026-11-02 — HA/pve daemons start timeout whack-a-mole closed fleet-wide
 
 - VE run 41473422898 (arm64): `pve-firewall` now settles (TimeoutStartUSec=50min after the TCG ×5 scaling — the ×5 factor comes from boot-calibration, not the drop-in); the boot then failed on `pve-ha-crm.service: start operation timed out` (started 15:55:24, terminated 15:56:54, +90s default) while pve-ha-lrm sat right behind it — same slow-perl-stack class. The new boot test `pve-firewall start timeout raised...` also failed its own regex: `systemctl show -p TimeoutStartUSec` renders the TCG-scaled value (`50min`), not the raw `10min`.
