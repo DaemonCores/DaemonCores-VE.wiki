@@ -1,3 +1,7 @@
+## 2026-11-02 — Lint gate green: hadolint ignores aligned with the template
+
+- `Containerfile.base` (VE): `FROM ghcr.io/daemoncores/debian-bootc:latest` is the derived-repo base contract (DL3007 ignore, like the template), and the keyring-derived RUN keeps its `sha256sum` pipe (DL4006). The first Lint run (41541502399/41541519079) died on these; `make check` (hadolint + yamllint + shared checks) is green locally.
+
 ## 2026-11-02 — Alignment: APT-key pin derived by CI, quality gates ported from the template
 
 - `c4235fd` (G1/V3): the product `Containerfile` consumes the CI-derived `BOOTC_GPG_SHA256` / `BOOTC_APT_URL` build-args (hashed from the `APT_GPG_KEY` secret by the `apt_key` job of the shared pipeline, passed by `bootc-build.yml`); the committed pin serves local builds only, and `Containerfile.base` provisions the keyring from the same derived values when they are provided (`ARG BOOTC_APT_URL/BOOTC_GPG_SHA256`, no-op when empty — sources stanza stays owned by the product so the repository is never declared twice).
