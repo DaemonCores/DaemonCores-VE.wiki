@@ -1,3 +1,8 @@
+## 2026-11-02 — HA/pve daemons start timeout whack-a-mole closed fleet-wide
+
+- VE run 41473422898 (arm64): `pve-firewall` now settles (TimeoutStartUSec=50min after the TCG ×5 scaling — the ×5 factor comes from boot-calibration, not the drop-in); the boot then failed on `pve-ha-crm.service: start operation timed out` (started 15:55:24, terminated 15:56:54, +90s default) while pve-ha-lrm sat right behind it — same slow-perl-stack class. The new boot test `pve-firewall start timeout raised...` also failed its own regex: `systemctl show -p TimeoutStartUSec` renders the TCG-scaled value (`50min`), not the raw `10min`.
+- Fix: overlay drop-ins `TimeoutStartSec=600` for every slow-start daemon without one — `pve-ha-crm`, `pve-ha-lrm`, `pvescheduler`, `spiceproxy` (image overlay, TCG scaling applied automatically by image-test/install-fs.sh `zz-ci-tcg-timeout.conf`); boot test generalized to `Proxmox daemons start past the arm64 TCG window` — converts `TimeoutStartUSec` (`*min`/`*s`) to seconds and asserts ≥600s for pveproxy, pvestatd, pve-firewall, pve-ha-crm, pve-ha-lrm, pvescheduler, spiceproxy.
+
 ## 2026-11-02 — pve-firewall start timeout on slow arm64 guests
 
 - VE run 41468495678 (arm64): the extended mount diag proved `/var` and `/var/log` are mounted rw (`findmnt` + `mountinfo` + journal of `var.mount`/`var-log.mount`: both `Mounted` at boot), so the pvefw-logger EROFS is not a mount failure — but the boot then failed on `pve-firewall.service: start operation timed out` (started 15:19:32, systemd terminated at 15:21:09, past the 90s default): same class as the pvestatd/pveproxy arm64 timeouts (run 41447423140), the perl firewall stack loads slowly under QEMU TCG.
