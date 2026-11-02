@@ -1,3 +1,8 @@
+## 2026-11-02 — boot test diagnostics: /var and /var/log mount state on failed units
+
+- The `no failed systemd units` diagnostic now captures the mount state behind the pvefw-logger EROFS (`unable to open /var/log/pve-firewall.log: Read-only file system`, floating between runs 41451549641/41455682594 on both arches): `findmnt -T /var /var/log`, the `/proc/self/mountinfo` lines, a live write probe into `/var/log`, the journal of `var.mount`/`var-log.mount`/`ostree-remount`/`systemd-journal-flush` for this boot, btrfs/read-only kernel messages, and `systemctl cat` of every failed unit alongside its journal. Previous diag printed only the journals of the failed units — the earlier failure (tick 47) had already been undiagnosable for the same reason.
+- The image content hash drifted because the base input was the manifest digest of a rebuilt `:latest` (see DaemonCores-CI `dd933b5`); the EROFS floated inside that churn.
+
 ## 2026-11-02 — boot test diagnostics: failed units' journals, first pmxcfs messages
 
 - VE run 41400689425 boots the right kernel (`vmlinuz-7.0.14-26-pve`, after the debian-bootc `bootc-finalize` fix that drops module-less kernel directories) and `dc-zramctl`/zram pass; `networking.service` and `pve-cluster` still fail and the diagnostics did not show why (the `pve-cluster` journal tail was only restart noise).
