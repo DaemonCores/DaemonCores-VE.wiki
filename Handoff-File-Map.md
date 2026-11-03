@@ -17,12 +17,16 @@
  + `variant-source` + `deb-glob` for dedup, `build: |` blocks holding
  pure function calls and data only (no sourcing line, no `set -euo` —
  the builder inherits strict mode).
-- `kernel-pve/` — `patches.yml` (XanMod patch URLs for 7.3), `lib/`
- (`kernel-pve-patches.sh` dry-run-first, `kernel-pve-build.sh` variants
- + arm64 cross).
+- `kernel-pve/` — `kconfig/` data (x86-common, per-flavour levels and the
+ transverse GPU config sets, consumed by the native `patches:` key of the
+ kernel-pve entry; the former `patches.yml` mirror file is gone —
+ owner order 2026-11-03).
 - Per-package directories: overlay trees mirroring the deb tree; modified
  upstream files as git `.patch` at the mirrored path of the patched file;
- `patches.lock.json` at the package root (never shipped).
+ removed upstream files as empty `<mirror path>.delete` markers (still
+ drift-guarded). `patches.lock.json` is git-ignored lane metadata — build
+ input only for `deb_source_build` (`pve-cluster-src`, kept by explicit
+ exception in `.gitignore`).
 - `compose2bootc/usr/sbin/`, `pvect-ostree/usr/sbin/` — the patched
  toolchain binaries.
 - `pve-cluster/`, `libpve-cluster-api-perl/` — S4 / S3-Perl overlay dirs
