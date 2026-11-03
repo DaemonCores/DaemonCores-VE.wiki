@@ -1,3 +1,6 @@
+## 2026-11-03 — shared kernel data renamed in debian-bootc: pin retargeted
+- debian-bootc `7733e6f`: the DATA-only `kernel-pve/` dir (PVE-lane name, no PVE build there) is renamed into the existing kernel data dir — `workflows/bootc-debs-builder/kernel/patches-shared.yml` + `kernel/kconfig-shared/` (a COMMON kernel set, two consumers, not a PVE set). VE `830f1ce`: `DC_DATA_BASE` now pins `7733e6f` at `.../bootc-debs-builder/kernel`, fetch paths `patches-shared.yml` + `kconfig-shared/{x86-common,x64v1,x64v2,x64v3}.cfg` and `kconfig-shared/gpu/*.cfg`; sha pins updated (patches 9139bbe2…, x86-common unchanged 0171eb6a…, gpu 4aa81a27… / d4c0eecb… / f075dc68… — only the fragment header comments changed). Fetched and sha-verified at `7733e6f` before the push.
+
 ## 2026-11-03 — kernel-PVE GPU kconfig fragments: VE references debian-bootc by hash
 - `bef03ff`: the `kernel-pve/kconfig/gpu/{amd,intel,nvidia}.cfg` copies are GONE from VE. The canonical fragments live in debian-bootc (`workflows/bootc-debs-builder/kernel-pve/kconfig/gpu/`, lane `726c454` / snapshot `2250223`); the VE kernel-pve build fetches each fragment from debian-bootc at the pinned commit and verifies its sha256 (amd 343c1317…, intel 1cad03a5…, nvidia 0c4c30b7…) before merging (hash-export pattern, same as the remote patches). `GPU-Support.md` updated (`17c6f90`).
 

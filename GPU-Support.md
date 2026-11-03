@@ -14,8 +14,9 @@ bootc-installer and can be changed later with `dc-gpu`:
 
 - the in-tree drivers (amdgpu + DC, nouveau, i915/xe) are `=m` in the kernel;
   the kernel-PVE kconfig GPU fragments are sourced from debian-bootc by
-  hash (committed fragments live in debian-bootc `kernel-pve/kconfig/gpu/`,
-  fetched at build with sha256 verification);
+  hash (committed fragments live in debian-bootc `kernel/kconfig-shared/gpu/`,
+  fetched at build with sha256 verification — path renamed from
+  `kernel-pve/kconfig/gpu/` at `7733e6f`, pin bumped to `830f1ce`);
 - the free graphics user-space is Mesa compiled in CI, once per profile
  (`gaming`, `ia`) and per CPU level (`gpu-userspace-<profile>-<level>`
  debs, class `gpu-userspace` of `packages.yml`); both profiles are installed
