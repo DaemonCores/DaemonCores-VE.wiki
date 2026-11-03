@@ -1,5 +1,18 @@
 # Handoff — current state
 
+## Update 2026-11-03 14:05 — kernel-pve consumes the engine export (supersedes the pinned-reference state below)
+
+- `654c8fb`: the shared set arrives from the DaemonCores-CI
+  build-deb/kernel-shared checkout (CI_KERNEL_SHARED) — no DC_DATA_REF, no
+  dc_data_fetch, no raw dist fetch. Rolling PVE anchor (newest
+  proxmox-kernel-<kernel>-pve of the repo); series resolved by the REAL
+  kernel version on the packaged tree; kernel-pve/kconfig/ restored
+  lane-local (thp-never.cfg merged last). The -thpalways twin image lane
+  (a327268) is unchanged. CI side: DaemonCores-CI `128d4d0`, debian-bootc
+  `35f4d6d` (no carbon copy on the bootc lane either). Gates: yamllint/make
+  check green, build block bash -n green; make test target does not exist in
+  this repo (tests live in the CI repo).
+
 ## Where the project stands (2026-10-30)
 
 - **qcowbind prototype at v2** (repo-only, GO-gated for deployment): two

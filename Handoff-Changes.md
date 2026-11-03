@@ -1,3 +1,13 @@
+## 2026-11-03 12:55 — the engine owns the shared kernel set; distfetch retired
+- DaemonCores-CI `128d4d0` owns `build-deb/kernel-shared/` (the canonical
+  patches-shared.yml + kconfig fragments incl. gpu/), exported as
+  `CI_KERNEL_SHARED`; VE `654c8fb` consumes the export (no DC_DATA_REF / no
+  dc_data_fetch / no raw dist fetch), resolves the rolling PVE kernel
+  version from the repo (no pin) and the patch series from the real kernel
+  Makefile; lane-local sur-rides restored in `kernel-pve/kconfig/`
+  (thp-never.cfg). debian-bootc `35f4d6d` dropped its carbon copy — the
+  12:00 pin retarget below is RETIRED (history kept).
+
 ## 2026-11-03 — shared kernel data renamed in debian-bootc: pin retargeted
 - debian-bootc `7733e6f`: the DATA-only `kernel-pve/` dir (PVE-lane name, no PVE build there) is renamed into the existing kernel data dir — `workflows/bootc-debs-builder/kernel/patches-shared.yml` + `kernel/kconfig-shared/` (a COMMON kernel set, two consumers, not a PVE set). VE `830f1ce`: `DC_DATA_BASE` now pins `7733e6f` at `.../bootc-debs-builder/kernel`, fetch paths `patches-shared.yml` + `kconfig-shared/{x86-common,x64v1,x64v2,x64v3}.cfg` and `kconfig-shared/gpu/*.cfg`; sha pins updated (patches 9139bbe2…, x86-common unchanged 0171eb6a…, gpu 4aa81a27… / d4c0eecb… / f075dc68… — only the fragment header comments changed). Fetched and sha-verified at `7733e6f` before the push.
 
