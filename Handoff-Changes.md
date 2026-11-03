@@ -1,3 +1,31 @@
+## 2026-11-03 13:05 arbitration — THP flips to ALWAYS by default; the never profile becomes 7 thin twins; 7 kernel flavours
+- Owner arbitration (supersedes the 12:14/12:55 THP pins): the DEFAULT
+  profile is THP ALWAYS on both lanes (full-LXC prime). VE `24f077f` revokes
+  the lane-side never pin (packages.yml merge changed: the lane sur-ride
+  tree is OPTIONAL — `kernel-pve/kconfig/sur-rides.cfg` is documentation-only,
+  no CONFIG line), `bfcb1aa` empties the sur-ride file, `a344d86` replaces
+  the `-thpalways` twin with SEVEN thin `-thpnever-<flavour>` twins (x64v1..v4
+  amd64, armv8.0 / armv8.2-lse / armv9-sve2 arm64): each carries the bootc
+  kargs.d karg `transparent_hugepage=never`, a systemd-tmpfiles `w!` rule and
+  the `/usr/share/dc-ve-thp-profile` marker; `0514db8` flips the boot proof
+  (default [always], twins [never]). DaemonCores-CI `5cafab2`/`e3f91ec`:
+  bore is series-gated off 7.0 (`exclude-series` filter in kernel_patch_list —
+  no CachyOS 7.0 sibling, run 41628726241).
+- 7 kernel flavours BOTH lanes: VE `24f077f` adds x64v4 + the three arm64
+  flavour variants (arm64 stays coded-disabled, `kernel-arm=yes` gate);
+  the arm64 lane now merges the engine flavour fragments
+  (`kconfig-shared/{x64v1..v4,armv8.0,armv8.2-lse,armv9-sve2}.cfg`).
+  debian-bootc: the linux-image entry carries the same 7-flavour matrix
+  (variant keys `-x64v2/-x64v3/-x64v4`, `-armv8.0/-armv8.2-lse/-armv9-sve2`
+  plus the plain variant = x64v1/amd64 baseline); the engine
+  `upstream-track` gains `require-patches: engine` (series probed against the
+  engine's shared set: 7.3 without a CachyOS bore sibling auto-falls back to
+  7.2).
+- debian-bootc patch data moved OUT of the production manifest (owner
+  precision): the rocknix-btrtl module carrier lives in the engine's
+  patches-shared.yml (stage arm64, class module) — packages.yml carries NO
+  native `patches:` list anymore.
+
 ## 2026-11-03 12:55 — the engine owns the shared kernel set; distfetch retired
 - DaemonCores-CI `128d4d0` owns `build-deb/kernel-shared/` (the canonical
   patches-shared.yml + kconfig fragments incl. gpu/), exported as
