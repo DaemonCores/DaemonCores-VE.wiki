@@ -13,6 +13,9 @@ GPU image twins. The profile is an install-time variable of the
 bootc-installer and can be changed later with `dc-gpu`:
 
 - the in-tree drivers (amdgpu + DC, nouveau, i915/xe) are `=m` in the kernel;
+  the kernel-PVE kconfig GPU fragments are sourced from debian-bootc by
+  hash (committed fragments live in debian-bootc `kernel-pve/kconfig/gpu/`,
+  fetched at build with sha256 verification);
 - the free graphics user-space is Mesa compiled in CI, once per profile
  (`gaming`, `ia`) and per CPU level (`gpu-userspace-<profile>-<level>`
  debs, class `gpu-userspace` of `packages.yml`); both profiles are installed
