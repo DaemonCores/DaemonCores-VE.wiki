@@ -177,7 +177,7 @@ the loader policy conf (`/etc/modprobe.d/dc-gpu-<set>.conf`), and the set
 deb pulled from the APT repo pinned to the deployed kernel version when
 reachable; fisherman writes `/etc/dc-gpu/set` as the record of record.
 
-## The NVIDIA user-space at install — apt2ostree re-probe (BLOCKED stands)
+## The NVIDIA user-space at install — apt2ostree rejected; derived-image lane
 
 The 03/11 owner decision adds a NEW requirement the old resolution never
 covered: the NVIDIA user-space must be added AT INSTALL on the deployed
@@ -201,30 +201,29 @@ against the CURRENT upstream source (stb-tester/apt2ostree, master
   an external repo return nothing; the README keeps the
   debootstrap/multistrap positioning [src: file: README.md:6-7].
 
-Verdict: apt2ostree STILL cannot serve the new role; the BLOCKED row does
-not close, it tightens — the premise is unachievable upstream, by code,
-at master HEAD. The honest alternatives for the (install-time NVIDIA
-user-space) goal, for the owner to arbitrate:
+Verdict (owner 03/11, 16:2x): apt2ostree is REJECTED — the repository is
+dormant (~2018-2019: Python 2&3 README, a patched aptly fork required,
+a self-described naive stage 2, never officially supported) AND its input
+is a from-scratch package list: it cannot add packages onto an
+established deployment. The apt2ostree arbitration CLOSES BY REJECT (the
+rows P-84c/P-89/P-90a/P-745 close with this proof — NOT adopted). The
+install-time NVIDIA user-space thus flows through the DERIVED-IMAGE lane
+below.
 
-1. `dpkg --root=<deployment>` of the shipped NVIDIA user-space debs at
-   install (the same mechanism the gpu-*-nvidia module sets already use
-   through gpu-set-stage); files land outside the ostree object store —
-   the deployment is mutable pre-first-boot and bootc does not verify usr
-   hashes at boot, but it breaks the clean-image invariant the
-   `--installer-payload-ref` decision protected.
-2. build the derived NVIDIA image AT INSTALL with the live environment
-   being the image builder (from the base + apt install, the ublue model
-   the bootc docs name as THE package-manager usage: at container build
-   time) — costs an install-time image build (network + repo access, no
-   offline install) and re-adds a second image reference, which the owner
-   decision forbids.
-3. keep the NVIDIA user-space out of the install flow (consent already
-   gated, deb pulled on first update by the APT repo) — the weakest
-   reading of the decision.
+## The derived-image lane (owner, 03/11): bootc-image-builder at install
 
-The Debian-bootc lane STOPPED here pending the owner arbitration; the
-module-side delivery (gpu-* debs) is complete and independent of that
-choice.
+After the NVIDIA EULA gate, the installer runs a LOCAL bootc-image-builder
+compose on the target machine — the machinery proven in P-757
+(`/tmp/bib-proof/`, rootful podman run of the bib image with shared
+container storage — and it already runs at install in the ISO flow). The
+compose input is the package list of the derived image: the base payload,
+the SIGNED NVIDIA repository (developer.download.nvidia — the proprietary
+binaries are pulled from NVIDIA's repo at build time, never hosted by us)
+and the gpu-*-nvidia module debs from the DaemonCores APT repo. The
+installer then deploys the derived image instead of the base payload. The
+proprietary user-space therefore never ships inside a DaemonCores image
+and no separate -nvidia image exists in the catalog: the image exists only
+at install time on the machine that accepted the license.
 
 ## PENDING (lead, GO-gated)
 
