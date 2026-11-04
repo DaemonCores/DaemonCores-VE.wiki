@@ -1,5 +1,15 @@
 # Handoff — current state
 
+## Update 2026-11-03 16:4x — rolling anchor cut fix
+
+- The kernel-pve rolling-version resolution used `cut -d' - '` on the
+  `apt-cache search` output — GNU cut rejects the multi-character
+  delimiter, so every x64v1..v4 build fell back to a reused .deb (and the
+  run went red). Fixed by taking the first whitespace field instead
+  (`awk`), same sed/sort pipeline. Commit `c4497b6`+fix; evidence: run
+  41636046265 job kernel-pve-x64v4 `cut: the delimiter must be a single
+  character` at the anchor resolution step.
+
 ## Update 2026-11-03 14:05 — kernel-pve consumes the engine export (supersedes the pinned-reference state below)
 
 - `654c8fb`: the shared set arrives from the DaemonCores-CI
