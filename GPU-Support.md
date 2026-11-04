@@ -247,4 +247,4 @@ at install time on the machine that accepted the license.
  any test runs) — wired in DaemonCores-CI image-test.
 
 See [Handoff-Changes](Handoff-Changes) for this wave, and
-[kernel-nvidia-pve-host-plan](kernel-nvidia-pve-host-plan) for the host lane.
+[kernel-nvidia-pve-host-plan](https://github.com/DaemonCores/proxmox-ve-bootc/wiki/kernel-nvidia-pve-host-plan) for the host lane.

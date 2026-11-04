@@ -42,9 +42,9 @@
 - `ci-catchup-plan.md` — image/env/tests stage repair plan.
 - `kernel-nvidia-pve-host-plan.md` — PVE kernel + XanMod + host-side
  nvidia lane plan (GO-gated).
-- [Handoff-Architecture](Handoff-Architecture) — standing architecture
+- [Handoff-Architecture](https://github.com/DaemonCores/proxmox-ve-bootc/wiki/Handoff-Architecture) — standing architecture
  reference (former `docs/architecture.md`).
-- [Handoff-Decisions](Handoff-Decisions) — decisions plus the long-form
+- [Handoff-Decisions](https://github.com/DaemonCores/proxmox-ve-bootc/wiki/Handoff-Decisions) — decisions plus the long-form
  standing trade-offs (former `docs/justifications.md`).
 
 ## Sister repositories

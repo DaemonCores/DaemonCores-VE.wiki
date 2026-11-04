@@ -46,7 +46,7 @@ Fix applied:
 `workflows/env.yml`; VE kept it at `workflows/build-env/env.yml`, so the
 `:buildenv` stage fails with a missing file, and the debs stage (which needs
 `:buildenv-<arch>`) fails with it. Fixed by moving the file to
-`workflows/env.yml` (and updating `docs/Handoff-Architecture.md` (wiki page [Handoff-Architecture](Handoff-Architecture))).
+`workflows/env.yml` (and updating `docs/Handoff-Architecture.md` (wiki page [Handoff-Architecture](https://github.com/DaemonCores/proxmox-ve-bootc/wiki/Handoff-Architecture))).
 
 ## Écart 3 — image-test manifest path — FIXED
 

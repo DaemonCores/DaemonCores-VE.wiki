@@ -139,13 +139,13 @@
 
 - Audit of every file deleted from the tracked `docs/` tree (commit 2c78886)
  against this wiki: content fully covered — `docs/architecture.md` in
- [Handoff-Architecture](Handoff-Architecture), `docs/justifications.md` in
- [Handoff-Decisions](Handoff-Decisions), the plan documents as wiki pages.
+ [Handoff-Architecture](https://github.com/DaemonCores/proxmox-ve-bootc/wiki/Handoff-Architecture), `docs/justifications.md` in
+ [Handoff-Decisions](https://github.com/DaemonCores/proxmox-ve-bootc/wiki/Handoff-Decisions), the plan documents as wiki pages.
 - Gaps found were stale narrations, not missing content: the
- [Handoff-Architecture](Handoff-Architecture) header no longer claims the plan
+ [Handoff-Architecture](https://github.com/DaemonCores/proxmox-ve-bootc/wiki/Handoff-Architecture) header no longer claims the plan
  documents "remain at `docs/`" (they are wiki pages reached through the
  `docs -> ../DaemonCores-VE.wiki` symlink), and the
- [kernel nvidia PVE host plan](kernel-nvidia-pve-host-plan) note about
+ [kernel nvidia PVE host plan](https://github.com/DaemonCores/proxmox-ve-bootc/wiki/kernel-nvidia-pve-host-plan) note about
  `docs/kernel-patches.md` now states that this page lives in the
  **debian-bootc** wiki, not in this one.
 
@@ -202,7 +202,7 @@
  like any other package, installable in the bootc images from it). The
  dedicated kernel-pve workflows (CI reusable + VE caller) are DEPRECATED
  (cron removed, dispatch only) and will be removed when the in-flight
- kernel lane lands. details: [kernel-nvidia-pve-host-plan].
+ kernel lane lands. details: [the vanilla kernel plan](https://github.com/DaemonCores/proxmox-ve-bootc/wiki/kernel-nvidia-pve-host-plan).
 - debian-bootc: linux-image + linux-modules-arm-device converted to the
  helper; lib/kernel-source.sh and lib/kernel-patches.sh retired
  (kernel-signing.sh and kernel-prepare.sh stay repo-local); pytest green
@@ -266,9 +266,9 @@
 
 - The repository `docs/` directory is gone: it became a direct
  `docs -> ../DaemonCores-VE.wiki` symlink. The former
- `docs/architecture.md` is now [Handoff-Architecture](Handoff-Architecture),
+ `docs/architecture.md` is now [Handoff-Architecture](https://github.com/DaemonCores/proxmox-ve-bootc/wiki/Handoff-Architecture),
  the long-form trade-offs of `docs/justifications.md` are merged into
- [Handoff-Decisions](Handoff-Decisions), the four plan documents landed as
+ [Handoff-Decisions](https://github.com/DaemonCores/proxmox-ve-bootc/wiki/Handoff-Decisions), the four plan documents landed as
  dedicated pages (`ci-catchup-plan`, `compose-lxc-proposal`,
  `compose-variant-a-plan`, `kernel-nvidia-pve-host-plan`) linked from
  Home and _Sidebar. All repository references were re-pointed and the
