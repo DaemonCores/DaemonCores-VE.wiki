@@ -1,6 +1,6 @@
-# DaemonCores-VE
+# DaemonCores-VE (fork)
 
-## Handoff
+## Fork
 * [Home](Home)
 * [Handoff-Current-State](Handoff-Current-State)
 * [Handoff-Changes](Handoff-Changes)
@@ -9,17 +9,16 @@
 * [Handoff-File-Map](Handoff-File-Map)
 * [Handoff-Known-Issues](Handoff-Known-Issues)
 * [Handoff-Configuration](Handoff-Configuration)
-* [Handoff-Decisions](Handoff-Decisions)
-* [Handoff-Architecture](Handoff-Architecture)
-
-## Plans
 * [Ci catch-up plan](ci-catchup-plan)
 * [Compose LXC proposal](compose-lxc-proposal)
 * [Variant A plan](compose-variant-a-plan)
 * [Infra auto-deploy](infra-auto-deploy)
-* [Kernel nvidia PVE host plan](kernel-nvidia-pve-host-plan)
-
-## Design
 * [qcowbind design](qcowbind-design)
 * [GPU support](GPU-Support)
 * [Design](Design)
+
+## Vanilla (cross-links)
+* [proxmox-ve-bootc wiki](https://github.com/DaemonCores/proxmox-ve-bootc/wiki/Home)
+* [Handoff-Architecture](https://github.com/DaemonCores/proxmox-ve-bootc/wiki/Handoff-Architecture)
+* [Handoff-Decisions](https://github.com/DaemonCores/proxmox-ve-bootc/wiki/Handoff-Decisions)
+* [Kernel nvidia PVE host plan](https://github.com/DaemonCores/proxmox-ve-bootc/wiki/kernel-nvidia-pve-host-plan)

@@ -1,8 +1,8 @@
 # DaemonCores-VE
 
-DaemonCores-VE builds Proxmox VE as a transactional bootc/OSTree operating-system image on top of [debian-bootc](https://github.com/DaemonCores/debian-bootc): packages and host policy are assembled in CI, the image is installed and boot-tested under QEMU, successful images are published for atomic deployment and rollback.
+DaemonCores-VE is the **DaemonCores fork of Proxmox VE**: it builds FROM the vanilla [`proxmox-ve-bootc`](https://github.com/DaemonCores/proxmox-ve-bootc) image (ghcr.io/daemoncores/proxmox-ve-bootc) and adds only the fork layer — the ddns bridge layout, the first-boot network autoconf (ifupdown2-autoconf + domain-set), the host tooling `fanctl`/`powerctl`/`compose2bootc`/`pvect-ostree`, the `dc-*` package set and the THP `-thpalways` thin images (ruling R-804: the vanilla images boot never, the fork proposes both). The generic PVE pages now live in the vanilla wiki ([Handoff-Architecture](https://github.com/DaemonCores/proxmox-ve-bootc/wiki/Handoff-Architecture), [Handoff-Decisions](https://github.com/DaemonCores/proxmox-ve-bootc/wiki/Handoff-Decisions)); the fork pages stay here.
 
-## Handoff
+## Handoff (fork layer)
 * [Handoff-Current-State](Handoff-Current-State)
 * [Handoff-Changes](Handoff-Changes)
 * [Handoff-Dev-Flow](Handoff-Dev-Flow)
@@ -10,16 +10,20 @@ DaemonCores-VE builds Proxmox VE as a transactional bootc/OSTree operating-syste
 * [Handoff-File-Map](Handoff-File-Map)
 * [Handoff-Known-Issues](Handoff-Known-Issues)
 * [Handoff-Configuration](Handoff-Configuration)
-* [Handoff-Decisions](Handoff-Decisions)
-* [Handoff-Architecture](Handoff-Architecture)
 
-## Plans
+## Vanilla (cross-links, no copies)
+* [proxmox-ve-bootc wiki](https://github.com/DaemonCores/proxmox-ve-bootc/wiki/Home)
+* [Handoff-Architecture](https://github.com/DaemonCores/proxmox-ve-bootc/wiki/Handoff-Architecture)
+* [Handoff-Decisions](https://github.com/DaemonCores/proxmox-ve-bootc/wiki/Handoff-Decisions)
+* [Kernel nvidia PVE host plan](https://github.com/DaemonCores/proxmox-ve-bootc/wiki/kernel-nvidia-pve-host-plan)
+
+## Plans (fork)
 * [Ci catch-up plan](ci-catchup-plan)
 * [Compose LXC proposal](compose-lxc-proposal)
 * [Variant A plan](compose-variant-a-plan)
-* [Kernel nvidia PVE host plan](kernel-nvidia-pve-host-plan)
 
 ## Design
 * [Design](Design)
-
-This local wiki clones the compressed-llm handoff format. The repository exposes it as a direct `docs -> ../DaemonCores-VE.wiki` symlink, which replaces the former `docs/` directory entirely. When the GitHub wiki is enabled for this repository, set `origin` of `../DaemonCores-VE.wiki` to `git@github.com:DaemonCores/DaemonCores-VE.wiki.git` and push.
+* [Infra auto-deploy](infra-auto-deploy)
+* [qcowbind design](qcowbind-design)
+* [GPU support](GPU-Support)
