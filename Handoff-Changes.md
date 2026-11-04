@@ -427,3 +427,13 @@ already present and untouched (same form as the debian postinstall bootstrap).
  failed to compile and pveproxy/pvedaemon could not start. It is now an inline
  integer schema like the one in qemu-server.
 - `PVE/API2/Bootc.pm` / `PVE/API2/Bootc/Stacks.pm`: Proxmox forbids a regex path item (`{vmid}`) next to fixed items at the same level, so `PVE::API2::Bootc` failed to compile and pveproxy could not start. The stack and template endpoints now live under `nodes/{node}/bootc-stacks`; the web UI uses the new paths.
+
+## 2026-11-04 (nuit) — nvidia-tune: pcie_aspm.policy=performance cross-brand knob
+
+`dc-gpu-nvidia-tune` forces `pcie_aspm.policy=performance` (idempotent sysfs
+write, skip when the node is absent) — the PCIe L1 exit-latency knob costs
+dense decode dispatches on every GPU brand (measured ~+10% on Radeon dense,
+owner-ordered 04/11 sweep). Conf knobs stay split by profile on the
+debian-bootc side: the IA set carries the VRAM-reserve `RMInstLoc2` knob,
+the gaming set keeps the stock reserve (display path stability).
+
