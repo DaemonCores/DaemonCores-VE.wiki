@@ -199,7 +199,7 @@ against the CURRENT upstream source (stb-tester/apt2ostree, master
   OstreeRef named tuple (ref name inside the build repo) [src: file:
   apt2ostree/ostree.py:6]; greps for merge/base_commit/parent/checkout of
   an external repo return nothing; the README keeps the
-  debootstrap/multistrap positioning [src: file: README.md:6-7].
+  debootstrap/multistrap positioning [src: file: Containerfile:20].
 
 Verdict (owner 03/11, 16:2x): apt2ostree is REJECTED — the repository is
 dormant (~2018-2019: Python 2&3 README, a patched aptly fork required,
