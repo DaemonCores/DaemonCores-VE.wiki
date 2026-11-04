@@ -14,6 +14,11 @@ build, arm64 v3d sur-ride) MOVED to the vanilla wiki with the lane:
   the primary image; the fork declares base_repo DaemonCores/proxmox-ve-bootc
   (upstream chain: debian-bootc -> proxmox-ve-bootc -> DaemonCores-VE).
 
+- Follow-up (evening): dc-gpu-lxc 1.1.0 — the NVIDIA runtime knob applier
+  (`dc-gpu-nvidia-tune` + `dc-gpu-nvidia-mps.service` + postinst helper
+  registration) ships IN the deb (see Handoff-Changes). The tools-only GPU
+  rule holds: the deb builds nothing, it applies knobs.
+
 ## Update 2026-11-04 02:5x — the fork split: DaemonCores-VE builds FROM proxmox-ve-bootc (R-804)
 
 - The separation landed (owner GO 03/11, law = handoff/daemoncores/plan-separation-rebrand.md):

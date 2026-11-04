@@ -3,6 +3,19 @@ fragments, packaging fallback, strict dry-run) MOVED with the lane to the
 vanilla wiki: [kernel-nvidia-pve-host-plan](https://github.com/DaemonCores/proxmox-ve-bootc/wiki/kernel-nvidia-pve-host-plan)
 — built and published in the vanilla repository since the split (R-804).
 
+## 2026-11-04 (soir) — dc-gpu-lxc 1.1.0: the NVIDIA runtime knobs ride the deb
+
+`dc-gpu-lxc` gains `usr/sbin/dc-gpu-nvidia-tune` (idempotent host-side knob
+applier: persistence mode on, factory-max power limit per GPU, the MPS control
+daemon) and its oneshot unit `dc-gpu-nvidia-mps.service`
+(`ConditionPathExists=/usr/bin/nvidia-smi`, RemainAfterExit). The unit is
+registered Debian-policy style by a `DEBIAN/postinst`
+(`deb-systemd-helper enable`, shape ported from `fanctl`). The knobs were
+validated live on the PVE host first; shipping them in the deb means every
+re-install re-asserts them. The GSP-off conf knob itself
+(`NVreg_EnableGpuFirmware=0`) lives on the debian-bootc side with the gpu-set
+conf files (owner 04/11).
+
 ## 2026-11-04 — the ifupdown2 overlay ships its domain-set templates again
 
 The fork's ifupdown2 overlay carried `domain-set`, whose `setdomaine` renders
