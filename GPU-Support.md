@@ -145,6 +145,87 @@ hardcoded:
 - Same pattern as the existing portail-runner-gpu mp-mount side
  (`mp0..mp4`, `lxc.mount.entry` device binds verified live on 122).
 
+## GPU FINAL (2026-11-03) — the four module sets, chosen at install
+
+The owners' GPU FINAL decision (03/11): the GPU drivers are back to
+`=m` in the shared base config (the `# amd64 built-in` fold is undone,
+`CONFIG_DRM_AMD_DC` left the base — the display-core build is a PROFILE
+choice now), and the kernel module story splits into four sets, each a
+deb, each with its own loader policy:
+
+- `gpu-ia` — compute: amdgpu WITHOUT Display Core, HSA/KFD/SVM on for the
+  ROCm paths, fb minimal;
+- `gpu-gaming` — display: AMD DC with its HDCP/DSC/FP dependencies, fbcon;
+- `gpu-ia-nvidia` / `gpu-gaming-nvidia` — loader-policy debs only: the
+  in-tree build comes from the sibling open set and the open NVIDIA kernel
+  modules from the `linux-modules-nvidia` base deb (the arbitration
+  documented choice: one modules-only build per profile, one NVIDIA base,
+  four sets — rebuilt copies would be byte-identical .ko files).
+
+Mechanics: the in-tree sets follow the `linux-modules-arm-device` pattern
+(`kernel_prepare` + the per-set overlay `kernel/modules/gpu/<set>` +
+modules-only make), ship only the vendor subtree and pin the kernel deb
+through `Replaces: daemoncores-kernel-<kver> (= <ver>)` — the kernel deb
+still carries the =m base build (live installer session, consumers that
+merge no fragment); the two in-tree sets conflict each other so exactly
+ONE profile build is installed. No separate NVIDIA image exists: the image
+ships NO set, the bootc-installer GPU step (the P-513a install-time
+variable, extended with the nvidia toggle; `auto` resolves to gaming
+before the set choice) records the choice through
+`gpu-set-stage`, which delivers the set to the deployed target — always
+the loader policy conf (`/etc/modprobe.d/dc-gpu-<set>.conf`), and the set
+deb pulled from the APT repo pinned to the deployed kernel version when
+reachable; fisherman writes `/etc/dc-gpu/set` as the record of record.
+
+## The NVIDIA user-space at install — apt2ostree re-probe (BLOCKED stands)
+
+The 03/11 owner decision adds a NEW requirement the old resolution never
+covered: the NVIDIA user-space must be added AT INSTALL on the deployed
+bootc image (no pre-baked user-space, no separate -nvidia image). That is
+exactly the "apt install onto an established deployment" role the
+`apt2ostree` decision had assigned it, so the arbitration was re-probed
+against the CURRENT upstream source (stb-tester/apt2ostree, master
+`d5c3108`, cloned and grepped — not the October README reading):
+
+- the tool is a Python LIBRARY that writes ninja build files; the only
+  image stage is `image_from_lockfile()` (apt2ostree/apt.py:560) — its
+  input is the aptly lockfile, never a base tree [src: file:
+  apt2ostree/apt.py:560; src: file: apt2ostree/apt.py:424];
+- the build starts from an EMPTY ostree repo the user inits themselves
+  ("mkdir -p _build/ostree; ostree init --mode=bare-user") [src: file:
+  README.md:114-116];
+- no parameter, function or code path accepts an existing ostree
+  stateroot/deployment/commit as input: `ostree.py` only carries the
+  OstreeRef named tuple (ref name inside the build repo) [src: file:
+  apt2ostree/ostree.py:6]; greps for merge/base_commit/parent/checkout of
+  an external repo return nothing; the README keeps the
+  debootstrap/multistrap positioning [src: file: README.md:6-7].
+
+Verdict: apt2ostree STILL cannot serve the new role; the BLOCKED row does
+not close, it tightens — the premise is unachievable upstream, by code,
+at master HEAD. The honest alternatives for the (install-time NVIDIA
+user-space) goal, for the owner to arbitrate:
+
+1. `dpkg --root=<deployment>` of the shipped NVIDIA user-space debs at
+   install (the same mechanism the gpu-*-nvidia module sets already use
+   through gpu-set-stage); files land outside the ostree object store —
+   the deployment is mutable pre-first-boot and bootc does not verify usr
+   hashes at boot, but it breaks the clean-image invariant the
+   `--installer-payload-ref` decision protected.
+2. build the derived NVIDIA image AT INSTALL with the live environment
+   being the image builder (from the base + apt install, the ublue model
+   the bootc docs name as THE package-manager usage: at container build
+   time) — costs an install-time image build (network + repo access, no
+   offline install) and re-adds a second image reference, which the owner
+   decision forbids.
+3. keep the NVIDIA user-space out of the install flow (consent already
+   gated, deb pulled on first update by the APT repo) — the weakest
+   reading of the decision.
+
+The Debian-bootc lane STOPPED here pending the owner arbitration; the
+module-side delivery (gpu-* debs) is complete and independent of that
+choice.
+
 ## PENDING (lead, GO-gated)
 
 1. Host driver install (the NVIDIA path on the PVE host): the image rebuild +
