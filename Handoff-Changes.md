@@ -3,6 +3,18 @@ fragments, packaging fallback, strict dry-run) MOVED with the lane to the
 vanilla wiki: [kernel-nvidia-pve-host-plan](https://github.com/DaemonCores/proxmox-ve-bootc/wiki/kernel-nvidia-pve-host-plan)
 — built and published in the vanilla repository since the split (R-804).
 
+## 2026-11-04 — the ifupdown2 overlay ships its domain-set templates again
+
+The fork's ifupdown2 overlay carried `domain-set`, whose `setdomaine` renders
+`/etc/issue` from `/etc/issue.tpl` — but the overlay tree shipped only
+`etc/hosts.tpl`. Under `set -euo pipefail` the missing template made
+networking.service ExecStartPost (domain-set) fail on the first boot.
+`issue.tpl` lands as a plain overlay file (form identical to debian-bootc —
+PRETTY_NAME + `IP: {{ IP }}`); the image test manifest demands both templates
+on the booted image and a unit test extracts every `/etc/*.tpl` reference from
+the overlay script and requires the matching overlay file. hosts.tpl was
+already present and untouched (same form as the debian postinstall bootstrap).
+
 ## 2026-11-04 02:5x — separation: the fork layer only (R-804)
 - packages.yml: repacked = pve-manager +dcve2 only; overlay-tree = ifupdown2 (+bootc5, the fork exec
   tools); custom + pve-cluster source build unchanged; upstream-all, chrony, openipmi, kernel-pve and
