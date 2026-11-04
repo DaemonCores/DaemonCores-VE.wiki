@@ -1,5 +1,14 @@
 # Handoff — current state
 
+- Follow-up `68709e4`: the pve-cluster source-build fix also moved to the
+  vanilla repo (SRC_VER re-suffixed 9.1.7.1+bootc1); the fork deb manifest is
+  now strictly its own builds (pve-manager +dcve2, ifupdown2 +bootc5, the
+  dc-* set). The thin thpalways twins carry the DaemonCores twin labels
+  (org.daemoncores.twin=latest, per-flavour org.daemoncores.arches) so the
+  shared discover tags them latest_<arch>-thpalways / latest-thpalways over
+  the primary image; the fork declares base_repo DaemonCores/proxmox-ve-bootc
+  (upstream chain: debian-bootc -> proxmox-ve-bootc -> DaemonCores-VE).
+
 ## Update 2026-11-04 02:5x — the fork split: DaemonCores-VE builds FROM proxmox-ve-bootc (R-804)
 
 - The separation landed (owner GO 03/11, law = handoff/daemoncores/plan-separation-rebrand.md):
