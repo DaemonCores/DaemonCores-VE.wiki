@@ -1,7 +1,14 @@
+The kernel-pve lane entries (engine export, rolling anchor, GPU kconfig
+fragments, packaging fallback, strict dry-run) MOVED with the lane to the
+vanilla wiki: [kernel-nvidia-pve-host-plan](https://github.com/DaemonCores/proxmox-ve-bootc/wiki/kernel-nvidia-pve-host-plan)
+— built and published in the vanilla repository since the split (R-804).
+
 ## 2026-11-04 02:5x — separation: the fork layer only (R-804)
 - packages.yml: repacked = pve-manager +dcve2 only; overlay-tree = ifupdown2 (+bootc5, the fork exec
   tools); custom + pve-cluster source build unchanged; upstream-all, chrony, openipmi, kernel-pve and
   the other repacks move to proxmox-ve-bootc (the vanilla +bootc1 set is consumed through the base).
+  (Follow-up `68709e4` the same evening: the pve-cluster source-build fix also moved to the vanilla
+  repo — SRC_VER re-suffixed 9.1.7.1+bootc1; see Handoff-Current-State.)
 - Containerfile.base FROM the vanilla published image; the product Containerfile installs the fork
   debs only. Thin `Containerfile.thpalways-*` (one per flavour) replace the `-thpnever` twins; the
   old `Containerfile.thpnever-*`, the kernel-pve lane and the vanilla-fix overlay dirs are retired
@@ -37,30 +44,15 @@
   patches-shared.yml (stage arm64, class module) — packages.yml carries NO
   native `patches:` list anymore.
 
-## 2026-11-03 12:55 — the engine owns the shared kernel set; distfetch retired
-- DaemonCores-CI `128d4d0` owns `build-deb/kernel-shared/` (the canonical
-  patches-shared.yml + kconfig fragments incl. gpu/), exported as
-  `CI_KERNEL_SHARED`; VE `654c8fb` consumes the export (no DC_DATA_REF / no
-  dc_data_fetch / no raw dist fetch), resolves the rolling PVE kernel
-  version from the repo (no pin) and the patch series from the real kernel
-  Makefile; lane-local sur-rides restored in `kernel-pve/kconfig/`
-  (thp-never.cfg). debian-bootc `35f4d6d` dropped its carbon copy — the
-  12:00 pin retarget below is RETIRED (history kept).
+## 2026-11-03 — kernel-PVE GPU kconfig fragments (moved to the vanilla lane)
 
-## 2026-11-03 — shared kernel data renamed in debian-bootc: pin retargeted
-- debian-bootc `7733e6f`: the DATA-only `kernel-pve/` dir (PVE-lane name, no PVE build there) is renamed into the existing kernel data dir — `workflows/bootc-debs-builder/kernel/patches-shared.yml` + `kernel/kconfig-shared/` (a COMMON kernel set, two consumers, not a PVE set). VE `830f1ce`: `DC_DATA_BASE` now pins `7733e6f` at `.../bootc-debs-builder/kernel`, fetch paths `patches-shared.yml` + `kconfig-shared/{x86-common,x64v1,x64v2,x64v3}.cfg` and `kconfig-shared/gpu/*.cfg`; sha pins updated (patches 9139bbe2…, x86-common unchanged 0171eb6a…, gpu 4aa81a27… / d4c0eecb… / f075dc68… — only the fragment header comments changed). Fetched and sha-verified at `7733e6f` before the push.
-
-## 2026-11-03 — kernel-PVE GPU kconfig fragments: VE references debian-bootc by hash
-- `bef03ff`: the `kernel-pve/kconfig/gpu/{amd,intel,nvidia}.cfg` copies are GONE from VE. The canonical fragments live in debian-bootc (`workflows/bootc-debs-builder/kernel-pve/kconfig/gpu/`, lane `726c454` / snapshot `2250223`); the VE kernel-pve build fetches each fragment from debian-bootc at the pinned commit and verifies its sha256 (amd 343c1317…, intel 1cad03a5…, nvidia 0c4c30b7…) before merging (hash-export pattern, same as the remote patches). `GPU-Support.md` updated (`17c6f90`).
-
-- (E) `229c49a`: the `Containerfile` no longer describes GPU image content. `LABEL org.daemoncores.nvidia-image`, the `GPU_EXTRA_PKGS` build-arg and the whole `<tag>-nvidia` twin RUN are gone — the NVIDIA driver lane belongs to debian-bootc (owner order 2026-11-03) and VE consumes it through apt. KEPT and declared as config-compatible (no image descriptor): the transverse kernel GPU config sets `kernel-pve/kconfig/gpu/{amd,intel,nvidia}.cfg` (merged by the kernel-pve build, proven green in run 41576191794 wave0 `kernel-pve-x64v1/v2/v3`) and the `dc-gpu-lxc` deb (runtime glue, built and installed in the image).
-- (F) `dba07ca`: `kernel-pve/patches.yml` deleted (its content lived verbatim in the native `patches:` key of the kernel-pve entry, hashed via PATCHES_JSON); the committed `patches.lock.json` of every repack/overlay lane removed (7 files) — `deb_overlay_apply` prunes them and never reads one; `**/patches.lock.json` is now git-ignored with an explicit exception for `pve-cluster-src` (its lock is a real build input: `deb_source_build` reads it through `patch_guard.py`, lane pinned to `UP_COMMIT`). All package content hashes change once: the run after the push rebuilds everything.
-- (H) run 41542099345 (both `Build ISO / build-iso (arm64)` and `(amd64)` failing, `manifest unknown: iso_amd64` / `iso_arm64`, exit 125): the plan job set `iso=true` because the repo has no `Containerfile.iso` and the CI of that moment had no gate — DaemonCores-CI `95e8cfb` ("full-pipeline: skip the ISO stage when the repo ships no Containerfile.iso") closed it on CI main. Proof: the subsequent VE push run [41576191794](https://github.com/DaemonCores/DaemonCores-VE/actions/runs/41576191794) skips `Build ISO` and is green end to end, arm64 debs + arm64 image included.
-
-- (H2) iteration 2 (run 41611788184): arm64 `Build images` died at the base build, `exec container process /bin/bash: Exec format error` after `WARNING: image platform (linux/amd64) does not match the expected platform (linux/arm64)`. Cause: `Containerfile.base` FROMs `ghcr.io/daemoncores/debian-bootc:latest`, a SINGLE-amd64 manifest (same digest as `latest_amd64`, registry API). Fix `2301225`: `FROM :latest_${ARCH}` with `ARG ARCH=amd64` (the builder passes ARCH per arch job).
-- (H2bis) iteration 3 (run [41614002966](https://github.com/DaemonCores/DaemonCores-VE/actions/runs/41614002966)): arm64 image died in the apt resolver — `pve-manager:arm64=1:9.2.25+bootc1 Depends libpve-cluster-api-perl (>= 9.1.8) but it is not going to be installed` (arm64 PVE index tops at 9.1.6; the amd64 image passed the same run). Fix `c509d25`: the libpve-common-perl entry becomes the `upstream-all` class and publishes the unmodified Architecture: all `libpve-cluster-api-perl` from the amd64 index too.
-- (H3) iteration 4 (run [41616269196](https://github.com/DaemonCores/DaemonCores-VE/actions/runs/41616269196)): `libpve-cluster-api-perl 9.1.8 Depends libpve-cluster-perl (= 9.1.8) but 9.1.7.1+dcve1 is to be installed` — exact pin unsatisfied on arm64 (repo 9.1.7.1+dcve1, upstream arm64 9.1.6). Fix `95a3f26`: `libpve-cluster-perl` joins the `upstream-all` class (Architecture: all, no exact reverse pin on our side).
-- (G) verified DONE-PROVEN: the proxmox-kernel-helper overlay is the house shape (5 git `.patch` at the mirrored path of the patched file + 6 empty `.delete` markers at the mirror, `patches.lock.json` dropped with F); live proof — run 41576191794 wave0 `repacked-proxmox-kernel-helper` success, run 41611788184 wave0 `repacked-proxmox-kernel-helper` success after the lock removal, and the boot test `proxmox-kernel-helper repacked` in `workflows/tests.yml`.
+- The GPU kconfig fragment reference arbitration (VE fetching each
+ `kernel-pve/kconfig/gpu/{amd,intel,nvidia}.cfg` from debian-bootc by
+ pinned commit and sha256) moved with the kernel lane to the vanilla
+ repository — see [kernel-nvidia-pve-host-plan](https://github.com/DaemonCores/proxmox-ve-bootc/wiki/kernel-nvidia-pve-host-plan)
+ and the GPU model in [GPU-Support](GPU-Support). The fork keeps no
+ kernel kconfig data (GPU = the debian-bootc APT repo; the VE PVE kernel
+ debs never compile GPU drivers — the vanilla sur-ride turns DRM_V3D off).
 
 ## 2026-11-02 — Lint gate green: hadolint ignores aligned with the template
 
@@ -105,33 +97,9 @@
 - VE run 41400689425 boots the right kernel (`vmlinuz-7.0.14-26-pve`, after the debian-bootc `bootc-finalize` fix that drops module-less kernel directories) and `dc-zramctl`/zram pass; `networking.service` and `pve-cluster` still fail and the diagnostics did not show why (the `pve-cluster` journal tail was only restart noise).
 - `workflows/tests.yml`: the `no failed systemd units` diagnostic now prints `ip -br addr`, `ip route` and the first journal entries of every failed unit; the `pmxcfs mounted` diagnostic filters the restart noise to show the first pmxcfs messages.
 
-## 2026-11-01 — kernel-pve: packaging clone fallback and DEB_ARCH
-- Patch `0014-mm-vmscan-swappiness` needs `fuzz: 2` on the pinned Ubuntu mirror tree (dry-run of all 20 manifest patches: only this one needs fuzz; run 41325749113 `does not apply`).
-- `KERNEL_DATA_DIR` was never set in the kernel-pve build (`unbound variable` in run 41327253060); it is now derived from the repo root with an existence guard.
-- objtool `klp-checksum.c` of the pinned Ubuntu tree does not compile when libxxhash headers exist (reproduced locally); the build passes `ARCH_HAS_KLP=n` (via DaemonCores-CI `KERNEL_MAKE_ARGS`, `bdc72f0`) unless the merged config sets `CONFIG_KLP_BUILD=y`.
-
-
-
-- The packaging clone now walks back to the newest pve-kernel commit whose
- submodule pins are fetchable (DaemonCores-CI `3a11cb4`); the native patch
- stage derives `DEB_ARCH` from `KERNEL_ARCH` (`7939d42`), previously unset
- (`DEB_ARCH: unbound variable`, run 41324168502).
-
-## 2026-11-01 — kernel-pve: silent abort when resolving the kernel version
-
-- `kernel-pve-x64v1/2/3` stopped right after `apt-get update` with no error line (VE run 41317383117, job 124880290693). The build step runs with `-e -o pipefail`; `KERNEL_VERSION=$(apt-cache policy ... | awk '/Candidate:/ {print $2; exit}')` makes awk quit at the first match, `apt-cache` takes a SIGPIPE, the pipeline status is non-zero and `-e` aborts the assignment silently. Reproduced in the `buildenv-amd64` image under `bash -e -o pipefail`: the line after the assignment never ran; with awk reading the whole input (`!s` guard instead of `exit`) it ran and `KERNEL_VERSION=7.0.14-26`. Fixed in `workflows/bootc-debs-builder/packages.yml`. Proven in the pipeline only by the next VE run.
-
-## 2026-11-01 — proxmox-kernel-helper: deletion markers instead of deletion patches
-
-- Proxmox's arm64 index stops at `proxmox-kernel-helper` 9.2.0 while amd64 has 9.2.1; their hooks differ, so a deletion patch pinned to the 9.2.1 content failed the overlay dry-run on arm64 ("Reversed (or previously applied) patch detected", job 124838491157). The six deletion-only patches are now empty `<path>.delete` markers (VE `00a8c07`), handled by `deb_overlay_apply` (DaemonCores-CI `6b599b7`): the file is removed whatever its content, and a marker on a missing file is still drift (exit 3). `HELPERS_VER` of the overlay-tree entry bumped to 7. Applied locally on both the 9.2.0 and 9.2.1 debs: rc=0 each. Proven in the pipeline only by the next VE run.
-
 ## 2026-11-01 — pipeline caller: removed input gpu_driver_images
 
 - `full-pipeline.yml` no longer declares `gpu_driver_images` (renamed away by DaemonCores-CI `2bb3b58`), so the caller passing it made every VE pipeline run end in `startup_failure`. The checkbox and its pass-through are removed from `.github/workflows/pipeline.yml`.
-
-## 2026-11-01 — kernel-pve: HELPERS_VER 7, strict patch dry-run
-
-- The shared `kernel_apply_patches` (DaemonCores-CI `8dec319`) applies patches with `--fuzz=0` and no longer uses a hash lock; the kernel-pve entry bumps `HELPERS_VER` to 7 (`86abedb`) so its cache is rebuilt. The kernel-pve lib and the deprecated `kernel-pve.yml` workflow were removed earlier (`d9c9a95`). Whether the XanMod patches apply at fuzz 0 is proven by the next VE run only.
 
 ## 2026-10-31 — HELPERS_VER 5: upstream .deb glob resolved outside the quotes
 

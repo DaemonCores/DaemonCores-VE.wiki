@@ -28,13 +28,11 @@
 - **Proxmox VE packaging**: bootc-aware ifupdown2 configuration, first-boot
  bridge generation, bootc-status instrumentation of the VE UI/Perl
  surface (pve-manager overlay with Bootc.pm, API2/Bootc{,Status}.pm,
- pvect-bootc CLI), ZFS pools created via API mounted under `/mnt/<pool>`
- (libpve-storage-perl repack).
-- **kernel-pve lane** (drafted, not executed): PVE kernel 7.0 sources +
- XanMod patch set (`kernel-pve-patches.sh`, 22 URLs verified live),
- build helper (one tree, successive deb-pkg variants, arm64 cross
- build) behind the DaemonCores-CI reusable `kernel-pve.yml`; debs are
- CI artifacts only — never auto-installed.
+ pvect-bootc CLI); ZFS pools created via API mount under `/mnt/<pool>` (the
+ repack lives in the vanilla repository and reaches this image through the base).
+- **kernel-pve lane**: MOVED to the vanilla repository with the split
+ (R-804) — the 7-flavour lane builds and publishes there; see
+ [kernel-nvidia-pve-host-plan](https://github.com/DaemonCores/proxmox-ve-bootc/wiki/kernel-nvidia-pve-host-plan).
 
 ## Guest-type variant A (deliberated, gated)
 

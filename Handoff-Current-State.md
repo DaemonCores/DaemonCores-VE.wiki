@@ -1,5 +1,10 @@
 # Handoff — current state
 
+The kernel-pve lane records (rolling-anchor fix, engine export, first real
+build, arm64 v3d sur-ride) MOVED to the vanilla wiki with the lane:
+[kernel-nvidia-pve-host-plan](https://github.com/DaemonCores/proxmox-ve-bootc/wiki/kernel-nvidia-pve-host-plan)
+— the lane builds and publishes in that repository since the split (R-804).
+
 - Follow-up `68709e4`: the pve-cluster source-build fix also moved to the
   vanilla repo (SRC_VER re-suffixed 9.1.7.1+bootc1); the fork deb manifest is
   now strictly its own builds (pve-manager +dcve2, ifupdown2 +bootc5, the
@@ -29,29 +34,6 @@
 - Boot tests adapted: pve-manager must report +dcve; the THP test asserts the marker profile
   (fork full image = never via the vanilla karg; -thpalways twins = always).
 
-
-## Update 2026-11-03 16:4x — rolling anchor cut fix
-
-- The kernel-pve rolling-version resolution used `cut -d' - '` on the
-  `apt-cache search` output — GNU cut rejects the multi-character
-  delimiter, so every x64v1..v4 build fell back to a reused .deb (and the
-  run went red). Fixed by taking the first whitespace field instead
-  (`awk`), same sed/sort pipeline. Commit `c4497b6`+fix; evidence: run
-  41636046265 job kernel-pve-x64v4 `cut: the delimiter must be a single
-  character` at the anchor resolution step.
-
-## Update 2026-11-03 14:05 — kernel-pve consumes the engine export (supersedes the pinned-reference state below)
-
-- `654c8fb`: the shared set arrives from the DaemonCores-CI
-  build-deb/kernel-shared checkout (CI_KERNEL_SHARED) — no DC_DATA_REF, no
-  dc_data_fetch, no raw dist fetch. Rolling PVE anchor (newest
-  proxmox-kernel-<kernel>-pve of the repo); series resolved by the REAL
-  kernel version on the packaged tree; kernel-pve/kconfig/ restored
-  lane-local (thp-never.cfg merged last). The -thpalways twin image lane
-  (a327268) is unchanged. CI side: DaemonCores-CI `128d4d0`, debian-bootc
-  `35f4d6d` (no carbon copy on the bootc lane either). Gates: yamllint/make
-  check green, build block bash -n green; make test target does not exist in
-  this repo (tests live in the CI repo).
 
 ## Where the project stands (2026-10-30)
 
@@ -90,40 +72,9 @@
  re-verifies the rewritten `Version:` and the `EXTRA_EXEC` exec bits
  (`deb_helpers.sh` supports deletion patches via `--remove-empty-files`,
  `HELPERS_VER: 2`).
-- **kernel-pve lane** is drafted (VE `aea3293` + plan docs) and committed
- upstream in DaemonCores-CI (reusable `kernel-pve.yml`): PVE kernel +
- XanMod patches, 3 transverse OCI variants (x64v1/v2/v3) selected at
- install time by bootc-installer, ARM coded but disabled.
-- **kernel-pve REAL BUILD confronted 2026-10-30** (artifacts-only, no
- install/reboot — K-04 still GO-gated): podman container on the PVE host
- `the test host`, debs in `/root/kernel-deb` (never the repos), cpuset 8-15
- (CPU only), dedicated podman store. The run surfaced five real defects,
- all fixed and pushed: the shared `kernel_pve_prepare` dropped the git
- linkage `make deb-pkg` requires and never committed the patch set (ported
- verbatim from the lib: `cp -a`, gitdir remap, core.worktree repoint,
- pre-deb-pkg commit); the version resolution grabbed `Installed: (none)`
- instead of Candidate; the kconfig fragments lacked trailing newlines (the
- append-merge fused the next fragment into the last line); the native
- patch set had diverged from the reviewed `patches.yml` (retired
- 0003-kbuild-sms, dead 0002 filename → 404, unapplicable clearlinux 0004
- — realigned to the 20-patch reviewed set); and the entry's build deps
- omitted `debhelper libdw-dev` (dpkg-checkbuilddeps) and later `gawk`
- (`modules.builtin.ranges: gawk: not found`, Error 127 at the end of the
- real compile). Lane workarounds
- (NOT repo code): http:// for download.proxmox.com (the https path on this
- network is TLS-intercepted, 401 nginx), pre-mounted keyring from the
- host, mikefarah yq binary (the CI buildenv ships it in /usr/local/bin via
- build-env.yml; the bare debian lane only had the kislyuk
- Debian yq which rejects `strenv`), seed config from the running PVE
- `/boot/config-7.0.14-14-pve` (pre-mounted-seed support ported into the
- helper). One more CI-wide fix: jq/`yq` filters used the invalid `\{`
- string escape (real jq + the Debian yq both reject it) — fixed in
- `kernel_helpers.sh` and `expand.jq`. The `make deb-pkg` SOURCE package
- path is structurally broken for the PVE mode (mkdebian regenerates
- `debian/` after the pre-build commit and dpkg-source refuses its own
- diff, fuzz not allowed): the entry now builds with `bindeb-pkg`
- (the debian-bootc mode, same binary deb set) — `deb-pkg` source package
- remains an open item if a linux-source deb is ever needed.
+- **kernel-pve lane**: the lane and all its dated records moved to the
+ vanilla repository with the split (R-804) — see
+ [kernel-nvidia-pve-host-plan](https://github.com/DaemonCores/proxmox-ve-bootc/wiki/kernel-nvidia-pve-host-plan).
 - The three modified `custom` class entries were confronted too (local
  bwrap-free replay of `build-deb.sh` + `deb_helpers.sh` in containers /
  on the host): `pvect-ostree` 1.0.0 and `compose2bootc` 0.1.0 build clean;
