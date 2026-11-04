@@ -169,3 +169,17 @@
  → `apply_overlays.sh` dry-run on a fresh `dpkg-deb -R` tree plus
  `patch_guard.py` before commit; bump `HELPERS_VER` when a shared
  helper changes.
+## Update 2026-11-04 — arm64 kernel-pve v3d build breakage turned off lane-side
+
+- Run 41744189386 (a9b3480 relaunch): amd64 lane fully green (4 linux-image
+  debs x64v1..v4-xanmod1, publish success) but the three arm64 kernel-pve
+  jobs (armv8.0, armv8.2-lse, armv9-sve2) failed identically:
+  drivers/gpu/drm/v3d/v3d_submit.c:277-286 in the proxmox pve-kernel
+  ubuntu-kernel 7.0.14 submodule references v3d_pm_runtime_get /
+  v3d_stats_get implicitly and struct v3d_job without has_pm_ref /
+  client_stats / global_stats — the sibling v3d objects compile, only
+  v3d_submit.o breaks (the tree's v3d driver is in an inconsistent state;
+  no shared patch touches drivers/gpu/drm/v3d).
+- Fix `ffe71e5`: the lane sur-ride file (kernel-pve/kconfig/sur-rides.cfg)
+  carries '# CONFIG_DRM_V3D is not set' — GPU doctrine: the VE PVE kernel
+  debs never compile GPU drivers, GPU comes from the debian-bootc APT repo.
