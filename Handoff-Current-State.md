@@ -1,5 +1,26 @@
 # Handoff — current state
 
+## Update 2026-11-04 02:5x — the fork split: DaemonCores-VE builds FROM proxmox-ve-bootc (R-804)
+
+- The separation landed (owner GO 03/11, law = handoff/daemoncores/plan-separation-rebrand.md):
+  the vanilla repo [proxmox-ve-bootc](https://github.com/DaemonCores/proxmox-ve-bootc) carries the
+  standard PVE packaging + every fix (+bootc1 repacks, openipmi, chrony, kernel-pve lane, openresolv
+  chain, hostname/hosts/motd preinstall position). This fork keeps ONLY its layer: pve-manager +dcve2
+  (vanilla fixes + the fork Bootc API + pvect payload), the ifupdown2 fork overlay (autoconf +
+  domain-set), the dc-* debs and the pve-cluster source build — `c35ba48`. Containerfile.base
+  `FROM ghcr.io/daemoncores/proxmox-ve-bootc:latest_${ARCH}`; the fork images thus carry the vanilla
+  packages without rebuilding them (no deb is built twice).
+- THP = ruling R-804 final: ONE compiled kernel; the VANILLA images bake the
+  `transparent_hugepage=never` karg (they boot [never]); the fork ships thin `Containerfile.thpalways-<flavour>`
+  twins that remove that karg file alone (same kernel and debs — no second build, [always] restored).
+  The former seven `-thpnever` twins and the kernel-pve entry of THIS repo are gone; the kernel lane
+  (7 flavours) builds in the vanilla repo.
+- Wiki split: the three generic PVE pages (Handoff-Architecture, Handoff-Decisions,
+  kernel-nvidia-pve-host-plan) moved to the vanilla wiki; cross-links replace copies on both sides.
+- Boot tests adapted: pve-manager must report +dcve; the THP test asserts the marker profile
+  (fork full image = never via the vanilla karg; -thpalways twins = always).
+
+
 ## Update 2026-11-03 16:4x — rolling anchor cut fix
 
 - The kernel-pve rolling-version resolution used `cut -d' - '` on the

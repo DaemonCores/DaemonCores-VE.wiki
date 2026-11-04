@@ -1,3 +1,14 @@
+## 2026-11-04 02:5x — separation: the fork layer only (R-804)
+- packages.yml: repacked = pve-manager +dcve2 only; overlay-tree = ifupdown2 (+bootc5, the fork exec
+  tools); custom + pve-cluster source build unchanged; upstream-all, chrony, openipmi, kernel-pve and
+  the other repacks move to proxmox-ve-bootc (the vanilla +bootc1 set is consumed through the base).
+- Containerfile.base FROM the vanilla published image; the product Containerfile installs the fork
+  debs only. Thin `Containerfile.thpalways-*` (one per flavour) replace the `-thpnever` twins; the
+  old `Containerfile.thpnever-*`, the kernel-pve lane and the vanilla-fix overlay dirs are retired
+  from this repository.
+- Boot proofs: pve-manager expect +dcve; THP test marker default never / twins `always`; the
+  GPU-positioning citation follows the repo name (docs-check green again).
+
 ## 2026-11-03 13:05 arbitration — THP flips to ALWAYS by default; the never profile becomes 7 thin twins; 7 kernel flavours
 - Owner arbitration (supersedes the 12:14/12:55 THP pins): the DEFAULT
   profile is THP ALWAYS on both lanes (full-LXC prime). VE `24f077f` revokes
