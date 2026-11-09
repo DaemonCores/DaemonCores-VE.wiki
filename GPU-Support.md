@@ -24,26 +24,30 @@ bootc-installer and can be changed later with `dc-gpu`:
  vendors) is built into each of them. ROCm OpenCL, Level Zero, Intel media
  and the NVIDIA user-space + CUDA (amd64) stay Debian packages. All of it is
  installed in the one image, before the kernel layer;
-- the NVIDIA open modules are the plan deb `linux-modules-nvidia`, built in
- CI against the kernel of the SAME build (not DKMS: nothing compiles on the
- target);
+- the NVIDIA OPEN kernel modules ride INSIDE the fused `gpu-<set>-<flav>`
+ deb (owner order 05/11/2026 19:2x: one modules-gpu deb per usage profile,
+ every brand the arch can run; the separate `linux-modules-nvidia` pair is
+ absorbed/dead). NVIDIA userspace is NEVER one of our debs: it comes from
+ NVIDIA's own signed repository at the derive step; there is NO ARM NVIDIA
+ at all (amd64 only, owner 19:3x(b));
 - the profile (`gaming` | `ia` | `auto`) only decides what is activated;
  `ia` is compute, it is NOT tied to NVIDIA (ROCm and oneAPI belong to it).
 
-## The NVIDIA module as a plan deb (deps/waves, not DKMS)
+## The NVIDIA module inside the fused set deb (deps/waves, not DKMS)
 
-`linux-modules-nvidia` (packages.yml, amd64)
-follows the `linux-modules-<device>` pattern exactly: `deps: [linux-image]`,
-`kernel_prepare` seeds `.config` and the kernel source, the vmlinux-only
-`Module.symvers` comes from `/usr/lib/linux-kernel-build/` in the same
-kernel deb, the modules are `modules_install`-ed into the packaging tree
-under the SAME `/lib/modules/<KVER>` and shipped as
-`linux-modules-nvidia_<kver>+r1_amd64.deb` with
-`Depends: daemoncores-kernel-<kver> (= <ver>)`. Upstream source:
-NVIDIA/open-gpu-kernel-modules (MIT, rolling via `track:` on the GitHub
-releases). The image installs it in the layer right after the kernel (apt from the
-plan repo), with a version check against the user-space `libcuda1`. PENDING (first real build): the `SYSSRC`/`SYSOUT` interface and
-the tag shape of the upstream releases.
+The amd64 `gpu-<set>-<flav>` variants of the fused `linux-modules-gpu`
+entry (packages.yml) build the NVIDIA open modules from the SAME prepared
+kernel tree: the release is the ROLLING resolution of the engine
+(`nvidia_driver_detect`, DaemonCores-CI scripts/deb_helpers.sh — NVIDIA's
+own Packages index, newest-first, the first release whose
+open-gpu-kernel-modules tag exists; NO fixed pin anywhere — owner order
+05/11 19:5x), the p2p-core and the other module-tree patches are applied
+to the release resolved at build (fuzz-0 all-or-nothing, K-PORT when a
+patch fails the resolved release). The set deb version embeds the release
+as `7.2.15-1+r1nv<release>` shaped `+r1nv<nvidia>`
+suffix, and the derived-image lane reads the release back out of the
+sibling set version to pin the userspace from NVIDIA's repo (same-release
+gate unchanged). Not DKMS: nothing compiles on the target.
 
 ## Install-time EULA flow (bootc-installer)
 
@@ -97,7 +101,7 @@ first real ISO run remain PENDING):
 |---|---|---|---|---|
 | AMD | amdgpu + DC, in-tree | Mesa (CI build, `gpu-userspace`), graphics firmware, ROCm OpenCL (Debian) | none | amd64 + arm64 |
 | Intel | i915/xe, in-tree | Mesa (CI build, `gpu-userspace`), media driver and Level Zero (Debian) | none | amd64 + arm64 |
-| NVIDIA | nouveau in-tree; `linux-modules-nvidia` plan deb (open modules) | NVIDIA driver + CUDA | accepted at install (`nvidia-eula-stage`) | amd64 only |
+| NVIDIA | open modules fused INSIDE the amd64 `gpu-<set>-<flav>` deb; nouveau =m | NVIDIA driver + CUDA (NVIDIA's own repo, never our debs) | accepted at install (`nvidia-eula-stage`) | amd64 only |
 
 The Mesa build is UNVERIFIED until the first CI run; image size cost is
 UNMEASURED. NVIDIA proprietary user-space cannot be recompiled (binary
@@ -156,11 +160,13 @@ deb, each with its own loader policy:
 - `gpu-ia` — compute: amdgpu WITHOUT Display Core, HSA/KFD/SVM on for the
   ROCm paths, fb minimal;
 - `gpu-gaming` — display: AMD DC with its HDCP/DSC/FP dependencies, fbcon;
-- `gpu-ia-nvidia` / `gpu-gaming-nvidia` — loader-policy debs only: the
-  in-tree build comes from the sibling open set and the open NVIDIA kernel
-  modules from the `linux-modules-nvidia` base deb (the arbitration
-  documented choice: one modules-only build per profile, one NVIDIA base,
-  four sets — rebuilt copies would be byte-identical .ko files).
+- `gpu-ia` / `gpu-gaming` (arm64 also, 7 flavours) — the FUSED set debs:
+  amdgpu per the DC pin + i915/xe on amd64 (+ the open NVIDIA modules on
+  amd64), one deb per profile per flavour; the old "four sets one base"
+  split is retired;
+- `gpu-ia-nvidia` / `gpu-gaming-nvidia` — loader-policy debs only (amd64):
+  everything pins through the sibling fused set (the open NVIDIA modules
+  ride inside it).
 
 Mechanics: the in-tree sets follow the `linux-modules-arm-device` pattern
 (`kernel_prepare` + the per-set overlay `kernel/modules/gpu/<set>` +
@@ -235,8 +241,9 @@ at install time on the machine that accepted the license.
  `dc-gpu`, unit-tested 2026-10-31).
 3. Pin the verbatim NVIDIA EULA text in this page before the first public
  build that activates the NVIDIA components.
-4. First `linux-modules-nvidia` build: confirm the nvidia-open Makefile
- interface (`SYSSRC`/`SYSOUT`) and the upstream tag shape; 
+4. First FUSED-set build (amd64 + arm64): confirm the nvidia-open
+ Makefile interface (`SYSSRC`/`SYSOUT`) against the prepared set tree and
+ the `+r1nv<nvidia>` version shape; 
 5. ROCm (AMD) and oneAPI (Intel) compute user-space entries: neither is
  Debian packageable — they ride the `when.gpu-driver` opt-in deb lane as
  additional ia packages when decided (manifest-expand `GPU_DRIVER=no`
