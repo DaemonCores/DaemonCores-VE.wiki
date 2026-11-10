@@ -31,7 +31,7 @@ build, arm64 v3d sur-ride) MOVED to the vanilla wiki with the lane:
   packages without rebuilding them (no deb is built twice).
 - THP = ruling R-804 final: ONE compiled kernel; the VANILLA images bake the
   `transparent_hugepage=never` karg (they boot [never]); the fork ships thin `Containerfile.thpalways-<flavour>`
-  twins that remove that karg file alone (same kernel and debs — no second build, [always] restored).
+  twins that remove that karg file and ADD transparent_hugepage=always in their own kargs.d (same kernel and debs - no second build, [always] via the karg, dd0bae2: the boot diag proved the boot kernel is the upstream PVE kernel whose compiled default is madvise, so the ALWAYS profile cannot rest on a kernel default).
   The former seven `-thpnever` twins and the kernel-pve entry of THIS repo are gone; the kernel lane
   (7 flavours) builds in the vanilla repo.
 - Wiki split: the three generic PVE pages (Handoff-Architecture, Handoff-Decisions,

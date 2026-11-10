@@ -1,3 +1,14 @@
+## 2026-11-10 - the -thpalways twins ship the THP=always profile as an added karg
+
+First VE chain attempt on a published vanilla manifest (rerun 4, debs and publish green)
+surfaced the twins in boot tests: they booted [madvise] instead of [always]. Cause: the twins
+only removed the vanilla never karg and rested on the shared-fragment ALWAYS compile - but the
+boot kernel is the upstream proxmox-kernel package whose compiled default is madvise, so
+removing the karg restored the kernel default, not always. Fix (dd0bae2): each twin Containerfile
+additionally writes /usr/lib/bootc/kargs.d/20-thp-always.toml with
+transparent_hugepage=always; the removal of 20-thp-never.toml stays (alphabetical order would
+make the never karg land last and win).
+
 The kernel-pve lane entries (engine export, rolling anchor, GPU kconfig
 fragments, packaging fallback, strict dry-run) MOVED with the lane to the
 vanilla wiki: [kernel-nvidia-pve-host-plan](https://github.com/DaemonCores/proxmox-ve-bootc/wiki/kernel-nvidia-pve-host-plan)
