@@ -1,5 +1,13 @@
 # Handoff — current state
 
+- Bootc guests have a runtime (2026-11-14): `pvect-bootc start` boots a real LXC
+  container (systemd as PID1) from a generated config, the conf carries pct-style
+  `net0/net1/net2` stanzas, `pvect-ostree publish` writes
+  `/var/lib/compose2bootc/<stack>/<stack>.payload.env` beside the template upload,
+  and `PVE::Bootc::guests_list` reads the `bootc` conf directories (pmxcfs never
+  registers the type). Details in Handoff-Changes; the tree entry for bootc guests
+  stays blocked on pve-cluster (Handoff-Known-Issues).
+
 The kernel-pve lane records (rolling-anchor fix, engine export, first real
 build, arm64 v3d sur-ride) MOVED to the vanilla wiki with the lane:
 [kernel-nvidia-pve-host-plan](https://github.com/DaemonCores/proxmox-ve-bootc/wiki/kernel-nvidia-pve-host-plan)

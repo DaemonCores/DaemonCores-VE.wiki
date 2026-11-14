@@ -1,3 +1,68 @@
+## 2026-11-14 - the bootc guest runtime: a real LXC guest, network keys, WebUI listing
+
+The `bootc` guest type was a declaration without a runtime: `start` only mounted
+the composefs view and wrote `status: running`, the seed publish wrote its payload
+only into pvect-ostree's own bookkeeping directory, and no guest could ever be
+listed because pmxcfs never registers a `bootc` conf (its vmlist scanner only
+walks `nodes/<node>/lxc` and `nodes/<node>/qemu-server`).
+
+- **Runtime** (`pvect-bootc`): `start` now boots a real LXC container from a config
+  generated at each start (`/var/lib/pvect-ostree/guests/<vmid>/lxc.conf`): the
+  composefs view (bind-mounted to a plain directory) as rootfs, the writable layers
+  (`<storage>/images/<vmid>/bootc-<vmid>/layers/{etc,var,bootc}`) bound in, tmpfs
+  `/run` + `/tmp`, `apparmor=unconfined`, the PVE id-map and one `lxc.net.N` stanza
+  per `netN` key. Every one of those binds/tmpfs is mounted HOST-SIDE before
+  `lxc-start`: LXC performs its `lxc.mount.entry` mounts from inside the container's
+  user namespace and the idmapped composefs view belongs to pvect-ostree's namespace,
+  so each entry failed with EACCES (`safe_mount: Permission denied`). `status`
+  reports the live LXC state, `stop` is `lxc-stop -k`, `shutdown` signals the guest's
+  own systemd first. The guest stays a `bootc` guest: no `/etc/pve/lxc/<vmid>.conf`
+  is ever written, so PVE does not double-list it as an LXC container.
+- **Network config** in the guest conf, pct key names: `net0:`/`net1:`/`net2:` with
+  `name=`, `bridge=`, `ip=CIDR|dhcp`, `gw=`, `hwaddr=`, `mtu=`. `ip=CIDR` is applied
+  by LXC itself inside the container netns (same semantics as `pct`), `ip=dhcp`
+  leaves the interface up for the guest's own client. The MAC is generated once at
+  create (`BC:24:11:` prefix) and kept, so it survives restarts.
+- **Publish payload** (`pvect-ostree publish`): the seed metadata is written twice -
+  `$COMPOSE_DIR/<stack>/<stack>.payload.env` (pvect-ostree's record) and
+  `/var/lib/compose2bootc/<stack>/<stack>.payload.env`, next to the compose source it
+  derives from. The template itself lands in the resolved vztmpl storage
+  (`local-btrfs:vztmpl/<stack>.tar.gz` here).
+- **Listing** (`PVE::Bootc::guests_list`): the union of the vmlist entries (if a
+  future pve-cluster learns the type) and the conf files actually present under
+  `/etc/pve/nodes/<node>/bootc/`; `load_config` locates the owning node the same
+  way. `conf_networks` exposes the parsed `netN` stanzas to the API.
+- **Guest mode in pvect-ostree**: `guest-adopt` / `guest-mount` / `guest-umount` /
+  `guest-destroy` drive the composefs machinery from an explicit rootfs directory
+  (no pct config), through `PVECT_ROOTFS_DIR` / `PVECT_LAYER_DIR`. A guest does NOT
+  get an ostree repository: the image is exported to a scratch tree and turned into
+  `image.cfs` + a digest store (mkcomposefs), installed in a sibling state directory
+  `<storage>/images/<vmid>/bootc-<vmid>/` because the volume root is covered by the
+  mount. The digest store must live OUTSIDE the exported tree (with
+  `--digest-store` inside it, mkcomposefs moves source files into the store and then
+  dies with "cannot fill store: No such file or directory"), and the writable layers
+  are seeded from the mounted view itself (`PVECT_SEED_ROOT`) since there is no
+  deployment tree. The per-guest ostree commit the CT path uses was dropped: on this
+  host `ostree commit` of a 63k-file image stalls in `zfs_link -> txg_wait_synced`
+  for many minutes per attempt, which made `create` unusable.
+- **Create fixes paid on device**: the archive argument was consumed by an extra
+  `shift` (every `--name` was parsed as the archive), `pvesm alloc` needs
+  `--format subvol` plus an unsized fallback on storages without subvol quotas, the
+  volume id is `<store>:<vmid>/subvol-<vmid>-disk-0.subvol` and must be resolved by
+  asking pvesm (dir and btrfs storages namespace differently), and the rootfs volume
+  resolves to a rootdir-capable storage instead of assuming the template's storeid.
+- **compose2bootc Containerfile**: the generated image now prunes
+  `/usr/lib/modules`, `/lib/modules`, `/usr/lib/locale` and the `/initrd.img*` +
+  `/vmlinuz*` symlinks before the lint stage. The base OS tree carries those links
+  with pruned targets; `ostree commit` walks with fstatat and died on the first one
+  (`fstatat(pretimeout_noop.ko.xz): No such file or directory`), so no compose stack
+  could ever be deployed. A container never loads modules and never boots a kernel.
+- **Export path**: `podman create` for the throwaway export container runs
+  `--security-opt seccomp=unconfined` (this host's podman build has no seccomp
+  profile, and the default profile aborted every export), and `ostree commit`
+  runs `--disable-fsync` (the sysroot repo is rebuildable; fsync-per-object turns a
+  2.4 GB deploy into a multi-minute ZFS stall).
+
 ## 2026-11-10 - the -thpalways twins ship the THP=always profile as an added karg
 
 First VE chain attempt on a published vanilla manifest (rerun 4, debs and publish green)
