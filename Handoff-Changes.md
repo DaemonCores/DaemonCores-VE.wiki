@@ -50,7 +50,9 @@ walks `nodes/<node>/lxc` and `nodes/<node>/qemu-server`).
   `--format subvol` plus an unsized fallback on storages without subvol quotas, the
   volume id is `<store>:<vmid>/subvol-<vmid>-disk-0.subvol` and must be resolved by
   asking pvesm (dir and btrfs storages namespace differently), and the rootfs volume
-  resolves to a rootdir-capable storage instead of assuming the template's storeid.
+  resolves to a rootdir-capable storage instead of assuming the template's storeid,
+  and the guest conf records the volid pvesm resolves (`<store>:<vmid>/subvol-...`),
+  not the bare volume name (start could not find the rootfs afterwards).
 - **compose2bootc Containerfile**: the generated image now prunes
   `/usr/lib/modules`, `/lib/modules`, `/usr/lib/locale` and the `/initrd.img*` +
   `/vmlinuz*` symlinks before the lint stage. The base OS tree carries those links
