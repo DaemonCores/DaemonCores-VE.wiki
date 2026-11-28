@@ -1,3 +1,27 @@
+## 2026-11-28 - compose2bootc: services rootless by default, root as an option
+
+Owner order: a normal user by default, root only on request. Podman runs rootless
+inside an unprivileged CT, so the generated stack no longer needs root.
+
+- **flags**: `--user NAME` / `--uid N` choose the service account (default
+  `app`/`1500`); `--root` keeps the historical rootful system Quadlets.
+- **layout**: rootless units land in `systemd/users/<uid>/` and are bound into
+  `bound-images.d` from there; they drop the root `additionalimagestore`, which
+  a user cannot write.
+- **data**: tmpfiles own the stack data and the per-host env file as the account,
+  and drop the lingering marker that starts its user manager at boot.
+- **image**: creates the account, gives it subordinate-id ranges inside the CT's
+  0-65535 window (the conventional 100000+ range is written outside it and
+  `newuidmap` fails with EPERM), filters any such line `useradd` added from
+  `login.defs`, and points its storage at fuse-overlayfs.
+- **pvect-ostree**: `create` hands the CT `/dev/fuse` and `/dev/net/tun` when
+  the host has them (`mknod` inside an unprivileged CT is EPERM).
+
+Proven on an own unprivileged Debian 13 CT: with these exact image steps and a
+user Quadlet, podman reports `rootless=true`, overlay, and runs a container as
+uid 1500; the 100000+ subuid range fails with "newuidmap: write to uid_map
+failed: Operation not permitted".
+
 ## 2026-11-14 - the bootc guest runtime: a real LXC guest, network keys, WebUI listing
 
 The `bootc` guest type was a declaration without a runtime: `start` only mounted
