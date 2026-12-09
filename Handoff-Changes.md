@@ -1,3 +1,11 @@
+## 2026-12-09 - pvect-ostree redeploy, configurable base image, installed copies
+
+Owner goal: a fresh host rebuilds its CTs from the persistent sources alone.
+
+- **`pvect-ostree redeploy <vmid>`** recreates a destroyed CT from the record `create` keeps (`<vmid>.pct` options, compose source, stack registry on persistent storage), loads the stack images and restores the env file as `root:<service user>` `0640`. Real test on host B, 2026-12-08: `redeploy --no-test 101` rc=0 in 4m31, runner container up and `Listening for Jobs`. Limits: `/var` and PVE-allocated volumes come back empty; `create` starts then stops the CT to load images (`--no-load-images`); `adopt` does not load images; `destroy` removes the registry; a stack whose smoke test needs absent bind mounts uses `--no-test`.
+- **Base image**: `compose2bootc` reads `BASE=` from `/etc/compose2bootc/compose2bootc.conf` (or `COMPOSE2BOOTC_BASE`) instead of a hardcoded image. Host B carries a test `BASE=` line (image with quadlet) to remove once the published base ships quadlet.
+- **Installed on host B (manual copy, sha256 note)**: `/usr/sbin/pvect-ostree` `7ef9b935986ccbc1715683b8f78f98c1cc73af9de10396ca401816722cc9dcc5`, `/usr/sbin/compose2bootc` `4cef1e37f561accdbe19b263672987d79340dd31952250e9060980db7dce84d6`; backups `*.bak-f71dd74` and `*.bak-tk6fec89` beside them. Revert: copy a backup back over the binary.
+
 ## 2026-11-28 - compose2bootc: services rootless by default, root as an option
 
 Owner order: a normal user by default, root only on request. Podman runs rootless

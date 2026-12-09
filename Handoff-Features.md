@@ -15,6 +15,15 @@
  (mp0/mp1/mp2 mapping, ostype unmanaged, network seed),
  `adopt`, `destroy`. Runs on ostree ≥ 2026 where the builtins were
  removed.
+  `create` records what a CT needs to be rebuilt (`<vmid>.pct` options and the
+  compose source, kept with the stack registry on persistent storage), loads
+  the images of the stack, and `redeploy <vmid>` recreates a destroyed CT from
+  that record alone (same options, same mounts, env file `root:<service user>`
+  `0640`). Limits: `/var` and PVE-allocated volumes come back empty, `create`
+  starts then stops the CT to load images (`--no-load-images` skips it),
+  `adopt` does not load images, `destroy` removes the registry. A runner
+  stack whose smoke test needs bind mounts absent on the host is redeployed
+  with `--no-test`.
 - **compose2bootc** (`usr/sbin/compose2bootc`): compose files → quadlets.
  Secrets via `EnvironmentFile=/etc/compose2bootc/<stack>.env` (never
  inline), `entrypoint:` → `Exec=`, smoke test honouring env files,
