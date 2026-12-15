@@ -547,3 +547,12 @@ owner-ordered 04/11 sweep). Conf knobs stay split by profile on the
 debian-bootc side: the IA set carries the VRAM-reserve `RMInstLoc2` knob,
 the gaming set keeps the stock reserve (display path stability).
 
+
+## 2026-12-15 - shared rootfs conversion, real sizes, stack update, CT safety
+
+- Every CT of both hosts runs on the shared ostree sysroot: 10 on gab-srv-a (100, 101, 106, 107, 121, 122, 123, 124, 125, 130) and 5 on iartistique (102, 103, 104, 131, 140); each rootfs volume is a fresh empty subvol on the `ostree` storage and the old one is freed only after the CT runs.
+- The storage plugin lists those rootfs volumes with their real size (sidecar file next to the volume), so Proxmox no longer shows 0 B.
+- `update-stack` redeploys every CT of a stack after a promoted rebuild; an unchanged image id skips the redeploy entirely.
+- One operation per CT at a time (per-CT flock): two concurrent deploys used to leave the CT stopped with a stale /etc view. An update that fails past the shutdown restarts the CT on its previous deployment.
+- The allocation seed template is generated locally (`pvect-ostree create` no longer downloads a Debian template).
+- Commits: 68ff28c and the safety commit that follows it, branch feature/tk-6fec89-persistent-sources; 80 tests PASS, shellcheck clean.
