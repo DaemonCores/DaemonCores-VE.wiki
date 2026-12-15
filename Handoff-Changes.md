@@ -41,6 +41,22 @@ at the old path), `rsync -aHAX --numeric-ids <dir>.old/ <dir>/`,
 `rm -rf <dir>.old`, optional `zfs set refquota=...`. Volume names and CT
 confs do not change; only the storeid prefix in the volume IDs is rewritten.
 
+The conversion has its own helper, `usr/sbin/zfsdir-migrate`
+(`check` / `migrate <storeid> <volname> [--quota <size>]`): it moves the
+directory aside, creates the dataset at the same path, `rsync -aHAX` the data
+in, compares the file and byte counts, and never deletes the source tree -
+removal stays an explicit act. Refused: a volume that is not a
+`<vmid>/subvol-....subvol` name, a stanza that is not `zfsdir`, a missing
+volume, an existing dataset, a path that is already a dataset.
+
+Perf measured on gab-srv-a (HDD pool, `fio direct=1`), plain directory vs
+child dataset: sequential write of 1 GiB with fsync 9.2 vs 8.8 MiB/s (the
+disk is the limit), random 4k qd32 write 86 836 vs 80 028 iops, 2000 file
+creations 0.12 s both. No regression from the extra layer; the bench dataset
+was destroyed, no residue left on the pool.
+
+The migration helper's spec tests run in the same `t/run-tests.sh`.
+
 - **proof**: `workflows/bootc-debs-builder/zfsdir/t/run-tests.sh` - 31
   sandboxed assertions PASSED, plugin compiles (the `zfs` CLI is emulated by
   the `PVE::Tools` stub the qcowbind tests already carry).
