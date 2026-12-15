@@ -1,3 +1,79 @@
+## 2026-12-16 - zfsdir: one ZFS dataset per container volume
+
+Owner order ("c'est valide go"). `dir` volumes are plain directories: PVE
+reports 0 B for them, they carry no quota (`pct resize` refuses subvol on a
+dir storage) and cannot be snapshotted one by one (ZFS snapshots a dataset,
+never a subdirectory). New storage plugin `zfsdir`
+(`workflows/bootc-debs-builder/zfsdir/`, ticket tk-ee638c): the volumes keep
+the exact paths and names of `dir`
+(`<path>/images/<vmid>/subvol-<vmid>-disk-N.subvol`), but each one is a ZFS
+dataset `<zfsroot>/images/<vmid>/<name>`. Everything that reads those paths
+today (`pvect-ostree`, the CT confs, the volume IDs) keeps working.
+
+- `alloc_image` -> `zfs create [-o refquota=<size>]`; `free_image` ->
+  `zfs destroy -r -f`; `volume_size_info` -> `zfs get used` (real bytes, no
+  more 0 B); `volume_resize` -> `zfs set refquota=` (size 0 removes it; a
+  quota below the used data is refused).
+- Snapshots through the standard PVE hooks, per volume: `zfs snapshot`,
+  `zfs destroy <ds>@<snap>`, `zfs rollback -r`; `volume_snapshot_info` reads
+  `zfs list -t snapshot`. So `pct snapshot` / `pct rollback` work from the UI
+  on one container's volume - impossible on a directory inside a dataset.
+- `activate_storage` refuses when the path is missing or `zfsroot` is not a
+  ZFS filesystem: a missing dataset must never write volumes onto the root
+  filesystem. `activate_volume` mounts the dataset when it is not mounted.
+- Nothing is preallocated. A dataset has no fixed size, so deleting files
+  returns the blocks at once and "shrinking" is just lowering `refquota` -
+  the zvol "volsize cannot shrink" problem (the reason the directory model
+  existed) does not apply.
+- Format `subvol` only (a VM disk is refused here; VM disks have their own
+  model, see [qcowbind-design](qcowbind-design)); no `clone`. Manifest entry
+  `zfsdir` in the `custom` class, and the `dirsize` plugin (the live 0 B fix
+  on both hosts) now ships in the tree too.
+
+Owner decisions recorded the same day: data paths at `/srv/<stack>` (private
+state `/var/lib/<stack>`), never `/data` (not FHS); sharing a volume between
+several stacks is an explicit opt-in, never a default; `DATA-VM-DISKS` is
+retired once every volume has moved (`pvect-ostree retire`).
+
+Migration of an existing volume, guest stopped: `mv <dir> <dir>.old`,
+`zfs create <ds>` (mountpoint inherited from the parent, so it mounts exactly
+at the old path), `rsync -aHAX --numeric-ids <dir>.old/ <dir>/`,
+`rm -rf <dir>.old`, optional `zfs set refquota=...`. Volume names and CT
+confs do not change; only the storeid prefix in the volume IDs is rewritten.
+
+- **proof**: `workflows/bootc-debs-builder/zfsdir/t/run-tests.sh` - 31
+  sandboxed assertions PASSED, plugin compiles (the `zfs` CLI is emulated by
+  the `PVE::Tools` stub the qcowbind tests already carry).
+- **open**: register the storage on gab-srv-a, measure the extra-layer gain,
+  migrate the 21 subvols, then retire `DATA-VM-DISKS`.
+
+## 2026-12-15 - wg1 gateway presents one fixed source to the proxy
+
+Owner demand (ticket L20): the proxy path for nod, n8n and agentic-browser
+must serve wg1 clients only. The gateway used to MASQUERADE client traffic to
+its DHCP address, which forced the proxy to admit the whole production bridge
+`10.10.10.0/24`; any other CT could reach those two services on `:8443`.
+
+- **gateway**: the wg1 stack config (`wg1/wg1.conf.head` in the infra repo)
+  adds a second `/32`, `10.10.10.50`, on the interface that routes to the proxy
+  (`ip addr replace ... dev "$(ip -4 route get 10.10.10.254 ...)"`, retried for
+  five seconds at start), and replaces the MASQUERADE rule with
+  `SNAT --to-source 10.10.10.50` for `10.200.200.0/24 -> 10.10.10.254:8443`.
+  The address is additive: the CT keeps its DHCP lease untouched.
+- **proxy**: `dynamic/wg1-only.yml` (CT102) now admits `10.200.200.0/24` and
+  `10.10.10.50/32` only; `10.10.10.0/24` is gone.
+- **proof**: from CT106 on the production bridge, `n8n.lan:8443` answered 200
+  before and 403 after, `agentic-browser.lan:8443` 403; from a temporary wg1
+  peer (10.200.200.102, netns) proxmox/mail/romm/steam 401, nod 200, n8n 200,
+  agentic-browser 302, direct pve and proxy:80 blocked; from the LAN and from
+  the proxy loopback `:8443` 403. Test peer and netns removed.
+- **revert**: `CT104:/root/wg1.conf.pre-snat` and
+  `CT102:/root/wg1-only.yml.pre-snat`, then `systemctl restart wg1.service`.
+- **open**: the portfolio (CT125) still authorizes on a Forgejo admin check
+  (`${FORGEJO_OIDC_ISSUER}/api/v1/user`, `is_admin`), which Pocket ID answers
+  404, so its Pocket ID login ends in 502; the fix needs the portfolio source
+  repo, absent from both hosts.
+
 ## 2026-12-09 - pvect-ostree redeploy, configurable base image, installed copies
 
 Owner goal: a fresh host rebuilds its CTs from the persistent sources alone.
