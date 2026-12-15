@@ -556,3 +556,5 @@ the gaming set keeps the stock reserve (display path stability).
 - One operation per CT at a time (per-CT flock): two concurrent deploys used to leave the CT stopped with a stale /etc view. An update that fails past the shutdown restarts the CT on its previous deployment.
 - The allocation seed template is generated locally (`pvect-ostree create` no longer downloads a Debian template).
 - Commits: 68ff28c and the safety commit that follows it, branch feature/tk-6fec89-persistent-sources; 80 tests PASS, shellcheck clean.
+
+- Commit d512792 (same branch, 80 tests PASS): one operation per CT at a time (per-CT flock on `/run/lock/pvect-ostree-<vmid>.lock`), and an update that fails after the shutdown restarts the CT on its previous deployment instead of leaving it down.
