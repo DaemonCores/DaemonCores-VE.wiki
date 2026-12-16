@@ -708,3 +708,13 @@ the gaming set keeps the stock reserve (display path stability).
 - Seen on the way, outside zfsdir: with qemu-server 1:9.2.1+bootc1 a VM without an
   explicit `machine` fails to start (`Bus 'pci.0' not found`), with or without a disk.
 
+## 2026-12-16 - zfsdir: shared volumes
+
+- Option per volume, never a default: `pvesm alloc <store> <vmid> share-<name>.subvol <size>`
+  creates `<store>:share/share-<name>.subvol`, attached to each container with
+  `pct set <vmid> -mpN <volid>,mp=/srv/<name>`.
+- Owned by no guest: destroying a container keeps it; `pvesm free` removes it.
+- Like a bind mount, it stays out of container snapshots and rollbacks, so one
+  container cannot rewind what the others see. Not covered: VM access.
+- Validated with two containers: write in one, read in the other, rollback, destroy.
+
