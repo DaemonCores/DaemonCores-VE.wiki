@@ -718,3 +718,15 @@ the gaming set keeps the stock reserve (display path stability).
   container cannot rewind what the others see. Not covered: VM access.
 - Validated with two containers: write in one, read in the other, rollback, destroy.
 
+## 2026-12-16 - zfsdir: old directory storage retired
+
+- Container writable layers now default to the zfsdir storage through
+  `MP0_STORAGE`, `MP1_STORAGE` and `MP2_STORAGE` on the host; the old directory
+  storage is removed from `storage.cfg`. Its dataset is kept until the owner
+  destroys it.
+- Validated: `pvect-ostree create` without storage flags, start, destroy.
+- This supersedes the "no change to pve-container" non-goal of
+  compose-variant-a-plan: `PVE/LXC.pm` is now patched for zfsdir volumes.
+- Open, unrelated to storage: with qemu-server 9.2.1+bootc1 a VM without an
+  explicit `machine` fails to start (`Bus 'pci.0' not found`); `q35` starts.
+
