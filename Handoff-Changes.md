@@ -1,3 +1,36 @@
+## 2026-12-16 - zfsdir on the existing DATA storage, and two host-side traps
+
+Owner correction (verbatim intent): the plugin's storage is the storage that
+already exists, `DATA` (ZFS pool `DATA`, mountpoint `/mnt/DATA`) - no
+`DATA-ZFS` stanza, no new dataset for the storage itself. The stanza is
+`zfsdir: DATA` (path `/mnt/DATA`, zfsroot `DATA`, content rootdir,images);
+each container volume becomes `DATA/images/<vmid>/<name>`. `DATA-VM-DISKS`
+is retired once every volume has moved.
+
+Two traps met while converting the live containers:
+
+- **AppArmor**: the lxc-start pre-start hook runs under `/usr/bin/lxc-start`,
+  and that profile denies mounting a ZFS filesystem
+  (`DENIED ... comm="zfs" fstype="zfs" flags="rw, noatime"`). `activate_volume`
+  therefore never mounts: it reports an unmounted volume. Datasets are mounted
+  by `zfs create` and `zfs-mount.service` at boot.
+- **The ZFS `mounted` property is per mount namespace**: the pre-start hook
+  lives in the container's namespace, where the inherited mount is visible in
+  `/proc/self/mountinfo` while ZFS still answers `no`. The plugin reads the
+  mount state from mountinfo.
+- **`pvect-ostree unstage_mp_dir` unmounted every passthrough directory** after
+  seeding the writable layers. A passthrough IS a plain directory, and with
+  the plugin it is the dataset's mountpoint: the umount detached all mp
+  volumes and the next `pct start` failed. It now releases only what
+  `stage_mp_dir` mounted (a loop device or a `/var/tmp/pvect-mp-stage.*`
+  directory). Test: "unstage_mp_dir leaves a passthrough directory mounted".
+
+Live state: `DATA` reports as `zfsdir active` in `pvesm status`, a per-volume
+`refquota` is set from the `size=` of each conf line, and the conversion runs
+container by container (`/root/zfsdir-convert.sh <vmid>`, log
+`/root/zfsdir-convert.log`) with the original conf copied to
+`/root/<vmid>.conf.pre-zfsconv-*`.
+
 ## 2026-12-16 - zfsdir: one ZFS dataset per container volume
 
 Owner order ("c'est valide go"). `dir` volumes are plain directories: PVE
