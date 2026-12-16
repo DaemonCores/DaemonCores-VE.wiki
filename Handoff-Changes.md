@@ -698,3 +698,13 @@ the gaming set keeps the stock reserve (display path stability).
   create with quotas, snapshot, vzdump in snapshot mode, rollback (also across an image
   update), resize, destroy.
 
+## 2026-12-16 - zfsdir: VM disks, one dataset per VM
+
+- VM disks (qcow2/raw/vmdk) are image files handled by the dir code inside
+  `<zfsroot>/images/<vmid>`, created with the first disk and destroyed with the last.
+- zfs error text now reaches the caller (it was collected and dropped, so the
+  "does not exist" answer was never recognised).
+- Validated with `qm`: create, list, live snapshot with RAM, rollback, resize, destroy.
+- Seen on the way, outside zfsdir: with qemu-server 1:9.2.1+bootc1 a VM without an
+  explicit `machine` fails to start (`Bus 'pci.0' not found`), with or without a disk.
+
