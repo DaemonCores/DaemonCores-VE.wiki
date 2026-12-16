@@ -683,3 +683,18 @@ the gaming set keeps the stock reserve (display path stability).
 - Commits: 68ff28c and the safety commit that follows it, branch feature/tk-6fec89-persistent-sources; 80 tests PASS, shellcheck clean.
 
 - Commit d512792 (same branch, 80 tests PASS): one operation per CT at a time (per-CT flock on `/run/lock/pvect-ostree-<vmid>.lock`), and an update that fails after the shutdown restarts the CT on its previous deployment instead of leaving it down.
+
+## 2026-12-16 - zfsdir: volumes from pct and the UI, whole-container snapshot
+
+- `PVE::LXC` allocates a `zfsdir` volume as a subvol carrying its quota. This adds a
+  `pve-container` overlay (`pve-container/usr/share/perl5/PVE/LXC.pm.patch`, +dcve1) and
+  supersedes the "pve-container is not patched" invariant of compose-variant-a-plan.
+- The pvect-ostree rootfs supports snapshots: the immutable view is pinned to the
+  deployment commit the container ran (`pvect-ostree snapshot*`), so containers sharing
+  an image are not affected by one rollback. `update` drops the pin.
+- A composefs view reports source `composefs`, type `overlay`: the mounted test now
+  reads both, and unmount removes every stacked layer.
+- Validated on a PVE host with a throwaway container through `perl -T /usr/sbin/pct`:
+  create with quotas, snapshot, vzdump in snapshot mode, rollback (also across an image
+  update), resize, destroy.
+
