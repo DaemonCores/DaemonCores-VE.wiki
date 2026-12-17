@@ -1,3 +1,15 @@
+## 2026-12-17 - compose2bootc: --remap-port frees a host port the guest needs
+
+- A stack that publishes host port 22 (Forgejo's git over ssh) collides with
+  the guest's own sshd, which CI/CD needs. `--remap-port HOST=NEW` (repeatable,
+  or `COMPOSE2BOOTC_PORT_REMAP="22=2222"`) rewrites only the host side of a
+  `[ip:]host:container[/proto]` publish; the container port, other host
+  ports and ranges are untouched. `install-timer` stores the remap in
+  `C2B_FLAGS` so the weekly rebuild keeps it. With `22=2222` the forge unit
+  publishes `2222:2222` and sshd keeps 22; the stack's `SSH_PORT` setting
+  must then advertise 2222. Selftest covers the remap; a generate run on the
+  forgejo fixture shows `PublishPort=2222:2222` with it and `22:2222` without.
+
 ## 2026-12-17 - zfsdir: the storage size comes from ZFS, not from df
 
 - The storage list reported a ZFS-backed storage from `df` on the dataset
