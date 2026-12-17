@@ -1,3 +1,15 @@
+## 2026-12-17 - compose2bootc: the transpiler ignores the working directories on sys.path
+
+- Any `*.py` dropped in `/tmp` broke every generation on a host that had one:
+  the transpiler is a temp script there, so Python's `sys.path[0]` was `/tmp`
+  and a stray `/tmp/re.py` shadowed the standard `re` module
+  (`AttributeError: module 're' has no attribute 'compile'`). Measured on ia
+  with an unrelated root-owned `/tmp/re.py` dated 16 Dec.
+- Every Python call now runs with `-I`: the transpiler (`python3 -I <script>`)
+  and the seven inline `-c` helpers whose path entry is the current directory.
+  No environment variable can alter the run either. Selftest passes on both
+  hosts with the offending file still in place.
+
 ## 2026-12-17 - forge: sshd back on 22, Forgejo's git over ssh on 2222
 
 - CI/CD needs a real sshd in the forge guest; the Forgejo container used to
