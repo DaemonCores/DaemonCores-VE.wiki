@@ -1,3 +1,19 @@
+## 2026-12-17 - zfsdir: the storage size comes from ZFS, not from df
+
+- The storage list reported a ZFS-backed storage from `df` on the dataset
+  mountpoint, and a dataset with no quota answers "0 used, quota-sized total":
+  the test host's `SSD-600G` showed 168 GiB / 0 % while the pool held 479 GiB.
+  `status()` now reads `used` (which includes every descendant volume and
+  snapshot) and `avail` from ZFS for the storage's own `zfsroot`; `total` is
+  their sum. Measured after the fix: `SSD-600G` 646 GiB / 479 GiB (74 %),
+  `HDD-4T` 3.6 TiB / 379 GiB (10.6 %), `DATA` 1.8 TiB / 480 GiB (26.5 %).
+  `df` stays as the fallback for a plain directory. Plugin spec tests: 54.
+- Personal services (Nod, n8n) left the wg1/friends exposure: their routers on
+  the guest notes now use the standard `websecure` entrypoint without the
+  `wg1-only` allow-list, and `NOD_PUBLIC_URL` / `N8N_EDITOR_BASE_URL` carry
+  no port suffix. Both answer 200 on the public host name; the friends
+  entrypoint answers 404 for them.
+
 ## 2026-12-17 - zfsdir: shared volumes listed for their guest, vzdump snapshot mode, backups on the pool
 
 - A shared volume (`share/share-<name>.subvol`) has no owning guest by
