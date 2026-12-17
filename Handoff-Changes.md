@@ -1,3 +1,31 @@
+## 2026-12-17 - zfsdir: shared volumes listed for their guest, vzdump snapshot mode, backups on the pool
+
+- A shared volume (`share/share-<name>.subvol`) has no owning guest by
+  design, so the volume list showed it without a VMID and Proxmox could not
+  tell which container mounts it. `list_volumes` now reads the container
+  configs of every node (`/etc/pve/nodes/*/lxc/*.conf`) and reports the
+  lowest guest that mounts the volume; a listing filtered by guest never
+  carries a share, so no per-guest cleanup can free one.
+- `filesystem_path` returned `<mountpoint>@<snapshot>`, the Solaris form,
+  which OpenZFS on Linux does not resolve (verified: `ls` fails). It now
+  returns `<mountpoint>/.zfs/snapshot/<snapshot>`, the path `vzdump --mode
+  snapshot` reads a container's volumes through.
+- `activate_storage` creates the plain-file subdirectories of the dir layout
+  (`dump`, `template/iso`, `template/cache`, `private`, `snippets`,
+  `images`), so a freshly registered zfsdir can receive backups: the first
+  `vzdump` used to die writing into a missing `dump/`.
+- Verified on the test host: `vzdump 102 --mode snapshot --storage SSD-600G`
+  finishes ("Finished Backup of VM 102"), the container keeps running and the
+  temporary `vzdump` snapshot is removed; the `backup` content is declared on
+  the zfsdir storages. Plugin spec tests: 51 assertions.
+- iartistique converted like the other node: CT 102, 103, 104, 131, 140 and
+  300 hold their mp/rootfs volumes as zfsdir subvols, every container running
+  with the same listening ports as before. The romm library and Steam home
+  were renamed into the share namespace (`SSD-600G/share/share-romm-*.subvol`)
+  without copying data, and the container mounts them through the store.
+- The old directory storages (`SSD-600G-VM-DISKS`, `HDD-4T-VM-DISKS`) and the
+  `vm-disks` datasets of both hosts were destroyed on the owner's order.
+
 ## 2026-12-16 - zfsdir on the existing DATA storage, and two host-side traps
 
 Owner correction (verbatim intent): the plugin's storage is the storage that
