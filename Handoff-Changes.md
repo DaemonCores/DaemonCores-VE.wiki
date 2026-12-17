@@ -730,3 +730,11 @@ the gaming set keeps the stock reserve (display path stability).
 - Open, unrelated to storage: with qemu-server 9.2.1+bootc1 a VM without an
   explicit `machine` fails to start (`Bus 'pci.0' not found`); `q35` starts.
 
+## 2026-12-17 - zfsdir: POSIX ACLs on container volumes
+
+- Container volumes are now created with `acltype=posixacl` and `xattr=sa`, as
+  PVE does for its own ZFS subvolumes. Without it a volume inherits the pool
+  setting; on a pool with ACLs off, copying a container filesystem fails on
+  `/var/log/journal` (rsync exit 23).
+- Datasets created before this change need `zfs set acltype=posixacl`.
+
