@@ -1,3 +1,24 @@
+## 2026-12-17 - forge: sshd back on 22, Forgejo's git over ssh on 2222
+
+- CI/CD needs a real sshd in the forge guest; the Forgejo container used to
+  hold host port 22, so sshd had been masked. The container now publishes
+  `2222:2222` (the compose2bootc `--remap-port 22=2222` result) and sshd
+  is unmasked, enabled and listening on 22 again.
+- The guest's `/usr` is the read-only composefs view, so the Quadlet is
+  not edited in place: the corrected copy lives at
+  `/etc/containers/systemd/server.container` (the generator reads /etc
+  first) and the image copy stays untouched. `Environment=` and
+  `app.ini` both carry `SSH_PORT = 2222` so clone URLs show the real port;
+  backups `*.bak-remap-2222`.
+- Gateway: `/var/lib/compose2bootc/traefik/dynamic/forgejo-ssh.yml` now
+  forwards the `ssh` entrypoint to `forgejo.iartistique:2222`.
+- Verified: guest 22 answers `SSH-2.0-OpenSSH_10.0p2`, `10.10.10.154:2222`
+  answers `SSH-2.0-Go` and `ssh -p 2222 git@…` returns
+  `Permission denied (publickey)`, forge web 200.
+- Open: public `net.gabriel-guillou.fr:2222` is refused (the box forwards
+  only 22, which now belongs to the guest sshd): git over ssh from outside
+  needs a 2222 forward to the forge guest. LAN and VPN work as they are.
+
 ## 2026-12-17 - compose2bootc: --remap-port frees a host port the guest needs
 
 - A stack that publishes host port 22 (Forgejo's git over ssh) collides with
