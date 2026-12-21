@@ -1,3 +1,44 @@
+## 2026-12-21 - zfsdir: per-storage ZFS dataset properties (zfsprops), tuned as a setting
+
+- New optional storage property `zfsprops`: a comma-separated `key=value`
+  list (e.g. `sync=standard,recordsize=64K`) that the plugin applies to its
+  volume datasets at creation, so ZFS tuning is a setting of the storage
+  instead of a manual `zfs set`.
+- Accept list, fail closed: `sync` (standard|always|disabled), `recordsize`
+  (a power of two from 512 to 1M, optional K/M suffix), `logbias`
+  (latency|throughput), `primarycache` and `secondarycache`
+  (all|none|metadata), `atime` (on|off), `compression` (on|off|lz4|zstd),
+  `redundant_metadata` (all|some|most), `dnodesize` (legacy|auto or a power
+  of two from 1K to 16K). An unknown key, an unknown value, a malformed pair
+  (including a trailing comma), a duplicate key or shell metacharacters die
+  before any zfs command runs; the pairs travel in the argv of
+  `zfs create -o`, never inside a shell. Without `zfsprops` nothing is read
+  and nothing is written: the commands stay byte-for-byte what they were.
+- Durability warning: `sync=disabled` makes ZFS lose the last seconds of
+  acknowledged writes on a host crash (measured on gab-srv-a 2026-12-08:
+  an ostree commit takes 246 s with `sync=standard` against 2.7 s with
+  `sync=disabled`, 0.98 s on an ext4 image). It stays accepted on demand,
+  never shipped as a default. The built-in ZFSPool plugin is not used on
+  these hosts; zfsdir is.
+- The plugin also keeps the zfsroot dataset itself in sync at activation
+  (`zfs set`, one log line per change, only when the effective value really
+  differs): the parents `zfs create -p` makes under it inherit the values,
+  which is how the tuning reaches every future volume. Existing volume
+  datasets are never rewritten: a volume whose local value differs from
+  the configuration is reported by `zfsprops_report` (root, volumes,
+  warnings; sources shown as local|inherited) and the volume list entries
+  carry a `zfsprops` field; no dataset outside the stanza's zfsroot is
+  ever touched.
+- Two stanzas on one pool is the documented way to give a workload its own
+  tuning: a second `zfsdir` storage with its own `zfsroot` and `zfsprops`
+  (e.g. `zfsroot DATA/build`, `sync=disabled,recordsize=64K`) coexists with
+  the existing one; register the stanza, have the dataset mounted, and the
+  plugin sets the values at the next activation. The web UI has no field
+  for it yet: the storage edit window shows zfsdir through the shared dir
+  panel (`pvemanagerlib.js.patch` registers `ipanel: DirInputPanel`), a
+  dedicated panel would be a patch of that file, tracked on the ticket.
+- Plugin spec tests: 131 assertions, red (missing report) then green; the
+  two stanzas are proven side by side (MAIN and BUILD) in the sandbox.
 ## 2026-12-17 - compose2bootc: the transpiler ignores the working directories on sys.path
 
 - Any `*.py` dropped in `/tmp` broke every generation on a host that had one:
