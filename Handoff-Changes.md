@@ -1,3 +1,45 @@
+## 2026-12-21 - dc-zfs-arc: the ZFS ARC cap computed from the RAM of each host (#tk-4988ff)
+
+The cap the hosts carried until now was a copied constant: the same
+`zfs_arc_max=4983881728` (4.6 GiB, `/etc/modprobe.d/zfs.conf`, unowned by any
+package, dated 2026-09-02) on gab-srv-a (161 GiB RAM) and iartistique (47 GiB).
+On gab-srv-a the HDD pool (many small files) put the metadata past the cap:
+`arc_meta_used` 6.7 GB, `dnode_size` 2.68 GB, `arc_prune` over 509 million,
+`/proc/pressure/io` full avg300 = 50 - an Android build took 7 h instead of 2 h.
+Raising the cap live to 40 GiB dropped the io pressure full avg10 from 69 to 22
+within 15 min (diagnosis 2026-12-21; this change is its permanent form).
+
+The new `dc-zfs-arc` deb (workflows/bootc-debs-builder/dc-zfs-arc, custom
+variant 1.0.0 in packages.yml, installed by the Containerfile):
+
+- reads /proc/meminfo live; the recommendation is 25 % of RAM
+  (`zfs_arc_max_percent`, the shipped default), floored at 2 GiB, never taking
+  the last 8 GiB, always a whole MiB never rounded up;
+- `zfs_arc_max_bytes` wins when it is set (warned on stderr when it exceeds RAM);
+- writes /etc/modprobe.d/zfs.conf only when the file is absent or bears the
+  marker line `# Managed by dc-zfs-arc`; a foreign file is kept untouched and
+  the recommendation is logged with the current and the recommended value (the
+  live cap is left untouched as well);
+- applies the value at runtime through /sys/module/zfs/parameters/zfs_arc_max
+  and re-applies it at every boot: the oneshot `dc-zfs-arc.service`
+  (ConditionVirtualization=!container) runs before the zfs-import/zfs-mount
+  path, so the file is final before the module loads, and an already-loaded
+  module is fixed at runtime;
+- no update-initramfs call anywhere: no package of this repository runs one;
+  on a host whose root is on ZFS, regenerate the initramfs by hand
+  (`update-initramfs -u`) if the copy inside the initramfs must follow.
+
+Unit tests: tests/unit/test_zfs_arc.py (18 cases on a fake /proc/meminfo and a
+fake sysfs directory; red then green on the branch tip).
+Reading the state on a host: `grep zfs_arc_max /etc/modprobe.d/zfs.conf`,
+`cat /sys/module/zfs/parameters/zfs_arc_max`, and
+/proc/spl/kstat/zfs/arcstats (`c_max`, `size`, `arc_meta_used`,
+`arc_prune`), plus `cat /proc/pressure/io` for the symptom.
+Deploy stays an owner step (this ticket deploys nothing): the package arrives
+with the next image build; until then the stopgap is the same manual pair as
+the diagnosis (write the computed value to the file, echo it to
+/sys/module/zfs/parameters/zfs_arc_max).
+
 ## 2026-11-28 - compose2bootc: services rootless by default, root as an option
 
 Owner order: a normal user by default, root only on request. Podman runs rootless

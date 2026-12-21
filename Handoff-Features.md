@@ -30,6 +30,13 @@
  surface (pve-manager overlay with Bootc.pm, API2/Bootc{,Status}.pm,
  pvect-bootc CLI); ZFS pools created via API mount under `/mnt/<pool>` (the
  repack lives in the vanilla repository and reaches this image through the base).
+- **dc-zfs-arc** (workflows/bootc-debs-builder/dc-zfs-arc/): the ZFS ARC
+ cap is computed from the host RAM (25 % by default, at least 2 GiB, the last
+ 8 GiB left to the host), written to /etc/modprobe.d/zfs.conf and applied live
+ by a oneshot boot unit; an admin-written modprobe file is kept and only
+ logged. Overrides: zfs_arc_max_percent / zfs_arc_max_bytes in
+ /etc/dc-zfs-arc/dc-zfs-arc.conf. Symptom and readings in
+ [Handoff-Changes](Handoff-Changes) (2026-12-21 entry).
 - **kernel-pve lane**: MOVED to the vanilla repository with the split
  (R-804) — the 7-flavour lane builds and publishes there; see
  [kernel-nvidia-pve-host-plan](https://github.com/DaemonCores/proxmox-ve-bootc/wiki/kernel-nvidia-pve-host-plan).
